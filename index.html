@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Brasília Fighter II — Lula vs Bolsonaro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="arcade-wrapper">
+  <div class="arcade-wrapper" id="arcadeWrapper">
     <header class="arcade-header">
       <h1>🇧🇷 BRASÍLIA FIGHTER II</h1>
       <p class="subtitle">LULA vs BOLSONARO • MELHOR DE 3 ROUNDS</p>
@@ -26,8 +26,8 @@
           <h2 class="menu-title">ESCOLHA SEU LUTADOR</h2>
 
           <div class="mode-switch">
-            <button class="mode-tab active" id="tab1P">1P vs CPU</button>
-            <button class="mode-tab" id="tab2P">2 JOGADORES (LOCAL)</button>
+            <button type="button" class="mode-tab active" id="tab1P">1P vs CPU</button>
+            <button type="button" class="mode-tab" id="tab2P">2 JOGADORES (LOCAL)</button>
           </div>
 
           <div class="char-select-grid">
@@ -51,7 +51,7 @@
           </div>
 
           <div class="start-row">
-            <button class="btn btn-gold btn-fight" id="btnStartFight">⚔️ INICIAR LUTA!</button>
+            <button type="button" class="btn btn-gold btn-fight" id="btnStartFight">⚔️ INICIAR LUTA!</button>
           </div>
 
           <div class="controls-preview">
@@ -67,6 +67,8 @@
               <p><kbd>J</kbd> Soco &nbsp;|&nbsp; <kbd>K</kbd> Chute &nbsp;|&nbsp; <kbd>L</kbd> Especial</p>
             </div>
           </div>
+
+          <p class="mobile-controls-tip">📱 Use os botões na tela para mover, defender e soltar o Especial!</p>
         </div>
       </div>
 
@@ -77,31 +79,32 @@
           <h2 class="menu-title" id="winnerTitle">LULA VENCEU!</h2>
           <p class="final-score" id="finalScoreText">Placar Final: 2 x 1</p>
           <div class="mode-buttons">
-            <button class="btn btn-gold" id="btnRematch">REVANCHE</button>
-            <button class="btn btn-dark" id="btnBackMenu">TROCAR LUTADOR</button>
+            <button type="button" class="btn btn-gold" id="btnRematch">REVANCHE</button>
+            <button type="button" class="btn btn-dark" id="btnBackMenu">TROCAR LUTADOR</button>
           </div>
         </div>
       </div>
     </main>
 
     <div class="toolbar">
-      <button id="btnSound" class="tool-btn">🔊 SOM: LIGADO</button>
-      <button id="btnPause" class="tool-btn">⏸ PAUSAR</button>
-      <button id="btnReset" class="tool-btn">↺ SELEÇÃO</button>
+      <button type="button" id="btnSound" class="tool-btn">🔊 SOM: ON</button>
+      <button type="button" id="btnPause" class="tool-btn">⏸ PAUSAR</button>
+      <button type="button" id="btnReset" class="tool-btn">↺ SELEÇÃO</button>
+      <button type="button" id="btnFullscreen" class="tool-btn">⛶ TELA CHEIA</button>
     </div>
 
-    <!-- Controles Touch para Celular -->
+    <!-- Controles Touch Responsivos (Celular / Tablet) -->
     <div class="touch-controls" id="touchControls">
       <div class="touch-dpad">
-        <button data-key="KeyA">◀</button>
-        <button data-key="KeyW">▲</button>
-        <button data-key="KeyS">🛡</button>
-        <button data-key="KeyD">▶</button>
+        <button type="button" data-key="KeyW" class="dpad-up" aria-label="Pular">▲</button>
+        <button type="button" data-key="KeyA" class="dpad-left" aria-label="Esquerda">◀</button>
+        <button type="button" data-key="KeyS" class="dpad-down" aria-label="Defender">🛡</button>
+        <button type="button" data-key="KeyD" class="dpad-right" aria-label="Direita">▶</button>
       </div>
       <div class="touch-actions">
-        <button data-key="KeyF" class="act-punch">SOCO</button>
-        <button data-key="KeyG" class="act-kick">CHUTE</button>
-        <button data-key="KeyH" class="act-special">ESP</button>
+        <button type="button" data-key="KeyF" class="act-punch">SOCO</button>
+        <button type="button" data-key="KeyG" class="act-kick">CHUTE</button>
+        <button type="button" data-key="KeyH" class="act-special">ESPECIAL</button>
       </div>
     </div>
   </div>
