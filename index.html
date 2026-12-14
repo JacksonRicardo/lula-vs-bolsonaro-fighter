@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brasília Fighter II — Lula vs Bolsonaro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="arcade-wrapper">
+    <header class="arcade-header">
+      <h1>🇧🇷 BRASÍLIA FIGHTER II</h1>
+      <p class="subtitle">LULA vs BOLSONARO • MELHOR DE 3 ROUNDS</p>
+    </header>
+
+    <main class="stage-container">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <!-- Menu Inicial / Seleção -->
+      <div id="menuOverlay" class="overlay">
+        <div class="menu-box">
+          <div class="logo-badge">ARCADE EDITION</div>
+          <h2 class="menu-title">ESCOLHA O MODO DE JOGO</h2>
+
+          <div class="mode-buttons">
+            <button class="btn btn-red" id="btnP1Lula">
+              1P vs CPU<br /><span>Jogar com LULA</span>
+            </button>
+            <button class="btn btn-green" id="btnP1Bolso">
+              1P vs CPU<br /><span>Jogar com BOLSONARO</span>
+            </button>
+            <button class="btn btn-gold" id="btn2P">
+              2 JOGADORES (LOCAL)<br /><span>LULA vs BOLSONARO</span>
+            </button>
+          </div>
+
+          <div class="controls-preview">
+            <div class="ctrl-col">
+              <h3>JOGADOR 1</h3>
+              <p><kbd>A</kbd> <kbd>D</kbd> Mover &nbsp;|&nbsp; <kbd>W</kbd> Pular &nbsp;|&nbsp; <kbd>S</kbd> Defender</p>
+              <p><kbd>F</kbd> Soco &nbsp;|&nbsp; <kbd>G</kbd> Chute &nbsp;|&nbsp; <kbd>H</kbd> Especial</p>
+              <p class="hint">(No modo 1P, setas + <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> também funcionam)</p>
+            </div>
+            <div class="ctrl-col">
+              <h3>JOGADOR 2 (Local)</h3>
+              <p><kbd>←</kbd> <kbd>→</kbd> Mover &nbsp;|&nbsp; <kbd>↑</kbd> Pular &nbsp;|&nbsp; <kbd>↓</kbd> Defender</p>
+              <p><kbd>J</kbd> Soco &nbsp;|&nbsp; <kbd>K</kbd> Chute &nbsp;|&nbsp; <kbd>L</kbd> Especial</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tela de Fim de Luta -->
+      <div id="gameOverOverlay" class="overlay hidden">
+        <div class="menu-box">
+          <div class="logo-badge" id="winnerBadge">CAMPEÃO DA PRAÇA DOS TRÊS PODERES</div>
+          <h2 class="menu-title" id="winnerTitle">LULA VENCEU!</h2>
+          <p class="final-score" id="finalScoreText">Placar Final: 2 x 1</p>
+          <div class="mode-buttons">
+            <button class="btn btn-gold" id="btnRematch">REVANCHE</button>
+            <button class="btn btn-dark" id="btnBackMenu">MENU PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="toolbar">
+      <button id="btnSound" class="tool-btn">🔊 SOM: LIGADO</button>
+      <button id="btnPause" class="tool-btn">⏸ PAUSAR</button>
+      <button id="btnReset" class="tool-btn">↺ MENU</button>
+    </div>
+
+    <!-- Controles Touch para Celular -->
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-dpad">
+        <button data-key="KeyA">◀</button>
+        <button data-key="KeyW">▲</button>
+        <button data-key="KeyS">🛡</button>
+        <button data-key="KeyD">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button data-key="KeyF" class="act-punch">SOCO</button>
+        <button data-key="KeyG" class="act-kick">CHUTE</button>
+        <button data-key="KeyH" class="act-special">ESP</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
