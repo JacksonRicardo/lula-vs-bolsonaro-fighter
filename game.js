@@ -7,9 +7,14 @@
   const winnerTitle = document.getElementById('winnerTitle');
   const finalScoreText = document.getElementById('finalScoreText');
 
-  const btnP1Lula = document.getElementById('btnP1Lula');
-  const btnP1Bolso = document.getElementById('btnP1Bolso');
-  const btn2P = document.getElementById('btn2P');
+  const tab1P = document.getElementById('tab1P');
+  const tab2P = document.getElementById('tab2P');
+  const cardLula = document.getElementById('cardLula');
+  const cardBolso = document.getElementById('cardBolso');
+  const tagLula = document.getElementById('tagLula');
+  const tagBolso = document.getElementById('tagBolso');
+  const btnStartFight = document.getElementById('btnStartFight');
+
   const btnRematch = document.getElementById('btnRematch');
   const btnBackMenu = document.getElementById('btnBackMenu');
   const btnSound = document.getElementById('btnSound');
@@ -22,6 +27,50 @@
   const GRAVITY = 0.78;
   const ROUND_TIME = 99;
 
+  // Selection state
+  let selectedMode = '1p'; // '1p' | '2p'
+  let selectedP1Char = 'lula'; // 'lula' | 'bolsonaro'
+
+  function refreshSelectUI() {
+    tab1P.classList.toggle('active', selectedMode === '1p');
+    tab2P.classList.toggle('active', selectedMode === '2p');
+
+    const p2Label = selectedMode === '1p' ? 'CPU' : 'P2';
+    const lulaIsP1 = selectedP1Char === 'lula';
+
+    cardLula.classList.toggle('selected', lulaIsP1);
+    cardBolso.classList.toggle('selected', !lulaIsP1);
+
+    tagLula.textContent = lulaIsP1 ? 'P1' : p2Label;
+    tagLula.classList.toggle('cpu-tag', !lulaIsP1);
+
+    tagBolso.textContent = !lulaIsP1 ? 'P1' : p2Label;
+    tagBolso.classList.toggle('cpu-tag', lulaIsP1);
+  }
+
+  tab1P.addEventListener('click', () => {
+    selectedMode = '1p';
+    refreshSelectUI();
+  });
+
+  tab2P.addEventListener('click', () => {
+    selectedMode = '2p';
+    refreshSelectUI();
+  });
+
+  cardLula.addEventListener('click', () => {
+    selectedP1Char = 'lula';
+    refreshSelectUI();
+  });
+
+  cardBolso.addEventListener('click', () => {
+    selectedP1Char = 'bolsonaro';
+    refreshSelectUI();
+  });
+
+  refreshSelectUI();
+
+  // Audio
   let soundEnabled = true;
   let audioCtx = null;
 
@@ -57,9 +106,13 @@
     punch: () => playTone(210, 0.08, 'square', 0.14, 70),
     kick: () => playTone(160, 0.11, 'sawtooth', 0.15, 55),
     block: () => playTone(520, 0.06, 'triangle', 0.12, 300),
-    special: () => {
-      playTone(320, 0.18, 'sawtooth', 0.15, 680);
-      setTimeout(() => playTone(540, 0.22, 'square', 0.12, 220), 60);
+    meatThrow: () => {
+      playTone(340, 0.12, 'triangle', 0.16, 560);
+      setTimeout(() => playTone(480, 0.14, 'square', 0.1, 220), 65);
+    },
+    jacareRoar: () => {
+      playTone(130, 0.28, 'sawtooth', 0.2, 65);
+      setTimeout(() => playTone(190, 0.22, 'square', 0.15, 75), 90);
     },
     ko: () => {
       playTone(180, 0.45, 'sawtooth', 0.2, 42);
@@ -118,10 +171,8 @@
       skin: '#f1c29b',
       hair: '#d9dde5',
       hasBeard: true,
-      specialName: 'PICANHA-DOUKEN!',
-      superName: 'FAZ O L SUPREMO!',
-      projColor: '#ff2a3c',
-      projCore: '#ffe66d',
+      specialName: 'PICANHA VOADORA!',
+      superName: 'CHURRASCÃO SUPREMO!',
     },
     bolsonaro: {
       id: 'bolsonaro',
@@ -134,17 +185,15 @@
       skin: '#f4c7a1',
       hair: '#8d7b68',
       hasBeard: false,
-      specialName: 'MITO-DOUKEN!',
-      superName: 'TAOKEI FURY!',
-      projColor: '#00b844',
-      projCore: '#ffdf00',
+      specialName: 'MODO JACARÉ!',
+      superName: 'JACARÉ SUPREMO!',
     },
   };
 
   class Fighter {
     constructor(config, x, facing, isCPU = false, slot = 1) {
       this.cfg = config;
-      this.slot = slot; // 1 = left HUD, 2 = right HUD
+      this.slot = slot;
       this.isCPU = isCPU;
       this.reset(x, facing);
       this.wins = 0;
@@ -157,13 +206,14 @@
       this.vy = 0;
       this.w = 64;
       this.h = 132;
-      this.facing = facing; // 1 right, -1 left
+      this.facing = facing;
       this.hp = 100;
       this.displayHp = 100;
-      this.energy = 25;
-      this.state = 'idle'; // idle, walk, jump, crouch, punch, kick, special, hurt, ko, win
+      this.energy = 40; // Starts with 1 special ready to test right away!
+      this.state = 'idle'; // idle, walk, jump, crouch, punch, kick, special, jacare, hurt, ko, win
       this.stateTimer = 0;
       this.attackHitApplied = false;
+      this.isSuperSpecial = false;
       this.cooldown = 0;
       this.blocking = false;
       this.comboCount = 0;
@@ -177,10 +227,24 @@
     }
 
     get isAttacking() {
-      return this.state === 'punch' || this.state === 'kick' || this.state === 'special';
+      return (
+        this.state === 'punch' ||
+        this.state === 'kick' ||
+        this.state === 'special' ||
+        this.state === 'jacare'
+      );
     }
 
     getHurtbox() {
+      if (this.state === 'jacare') {
+        const scale = this.isSuperSpecial ? 1.25 : 1;
+        return {
+          x: this.x - 52 * scale,
+          y: this.y - 54 * scale,
+          w: 104 * scale,
+          h: 54 * scale,
+        };
+      }
       const h = this.state === 'crouch' ? 92 : this.h;
       return {
         x: this.x - this.w / 2,
@@ -216,11 +280,25 @@
           type: 'kick',
         };
       }
+      if (this.state === 'jacare' && this.stateTimer >= 8) {
+        const scale = this.isSuperSpecial ? 1.25 : 1;
+        return {
+          x: this.facing === 1 ? this.x + 8 : this.x - 82 * scale,
+          y: this.y - 58 * scale,
+          w: 76 * scale,
+          h: 50 * scale,
+          damage: this.isSuperSpecial ? 25 : 16,
+          knockback: this.isSuperSpecial ? 17 : 12,
+          energyGain: 0,
+          type: 'special',
+        };
+      }
       return null;
     }
 
     startAttack(type) {
       if (this.cooldown > 0 || this.state === 'hurt' || this.state === 'ko') return;
+
       if (type === 'punch') {
         this.state = 'punch';
         this.stateTimer = 18;
@@ -236,33 +314,67 @@
       } else if (type === 'special' && this.energy >= 40) {
         const isSuper = this.energy >= 100;
         this.energy = isSuper ? 0 : this.energy - 40;
-        this.state = 'special';
-        this.stateTimer = 26;
-        this.cooldown = 32;
+        this.isSuperSpecial = isSuper;
         this.attackHitApplied = false;
-        SFX.special();
 
-        // Spawn projectile
-        projectiles.push({
-          owner: this,
-          x: this.x + this.facing * 44,
-          y: this.y - 84,
-          vx: this.facing * (isSuper ? 13 : 9.5),
-          radius: isSuper ? 28 : 19,
-          damage: isSuper ? 24 : 15,
-          knockback: isSuper ? 16 : 10,
-          color: this.cfg.projColor,
-          core: this.cfg.projCore,
-          isSuper,
-          life: 110,
-        });
+        if (this.cfg.id === 'lula') {
+          // LULA: Joga carne (picanha giratória)
+          this.state = 'special';
+          this.stateTimer = 24;
+          this.cooldown = 30;
+          SFX.meatThrow();
 
-        spawnBannerText(
-          isSuper ? this.cfg.superName : this.cfg.specialName,
-          this.x,
-          this.y - 150,
-          isSuper ? '#ffd700' : this.cfg.primary
-        );
+          const spawnMeat = (vyOffset = 0, speedBoost = 0, sizeMult = 1, dmg = 15) => {
+            projectiles.push({
+              owner: this,
+              kind: 'meat',
+              x: this.x + this.facing * 42,
+              y: this.y - 86,
+              vx: this.facing * (9.2 + speedBoost),
+              vy: vyOffset,
+              radius: Math.round(22 * sizeMult),
+              damage: dmg,
+              knockback: isSuper ? 14 : 10,
+              rotation: 0,
+              spin: this.facing * 0.24,
+              isSuper,
+              life: 115,
+            });
+          };
+
+          if (isSuper) {
+            // Churrascão Supremo: 1 picanha gigante + 2 bifes
+            spawnMeat(0, 2.2, 1.45, 16);
+            spawnMeat(-2.2, 0.8, 0.9, 8);
+            spawnMeat(1.6, 1.0, 0.9, 8);
+          } else {
+            spawnMeat(0, 0, 1.05, 15);
+          }
+
+          spawnParticles(this.x + this.facing * 35, this.y - 85, '#f97316', 12);
+          spawnBannerText(
+            isSuper ? this.cfg.superName : this.cfg.specialName,
+            this.x,
+            this.y - 150,
+            isSuper ? '#ffd700' : '#ff4d4d'
+          );
+        } else {
+          // BOLSONARO: Vira Jacaré e dá investida com mordida
+          this.state = 'jacare';
+          this.stateTimer = isSuper ? 44 : 34;
+          this.cooldown = isSuper ? 48 : 38;
+          this.vx = this.facing * (isSuper ? 11.5 : 8.8);
+          SFX.jacareRoar();
+
+          spawnParticles(this.x, this.y - 50, '#22c55e', 20);
+          spawnParticles(this.x, this.y - 50, '#ffd700', 10);
+          spawnBannerText(
+            isSuper ? this.cfg.superName : this.cfg.specialName,
+            this.x,
+            this.y - 145,
+            isSuper ? '#ffd700' : '#4ade80'
+          );
+        }
       }
     }
 
@@ -271,7 +383,7 @@
       const isBlocking = this.blocking && this.facing !== fromDir && this.isGrounded;
       const finalDamage = isBlocking ? Math.max(2, Math.round(damage * 0.25)) : damage;
       this.hp = Math.max(0, this.hp - finalDamage);
-      this.energy = Math.min(100, this.energy + 7);
+      this.energy = Math.min(100, this.energy + 8);
 
       if (isBlocking) {
         SFX.block();
@@ -281,10 +393,13 @@
       } else {
         hitstopFrames = hitType === 'special' ? 7 : 4;
         screenShake = hitType === 'special' ? 11 : 6;
-        this.state = 'hurt';
-        this.stateTimer = 16;
-        this.vx = fromDir * knockback;
-        if (!this.isGrounded) this.vy = -5;
+        // Jacaré super has brief super armor unless KO'd
+        if (!(this.state === 'jacare' && this.isSuperSpecial && this.hp > 0)) {
+          this.state = 'hurt';
+          this.stateTimer = 16;
+          this.vx = fromDir * knockback;
+          if (!this.isGrounded) this.vy = -5;
+        }
         spawnParticles(this.x, this.y - 85, '#ffdf00', 14);
         spawnBannerText(`-${finalDamage}`, this.x, this.y - 138, '#ff4d4d');
       }
@@ -315,7 +430,29 @@
 
       if (this.stateTimer > 0) {
         this.stateTimer--;
+
+        // Maintain jacaré dash velocity and trail particles
+        if (this.state === 'jacare') {
+          if (this.stateTimer > 10) {
+            this.vx = this.facing * (this.isSuperSpecial ? 10.5 : 8.2);
+            if (this.animTick % 3 === 0) {
+              spawnParticles(
+                this.x - this.facing * 40,
+                this.y - 18,
+                this.isSuperSpecial ? '#ffd700' : '#22c55e',
+                2
+              );
+            }
+          } else {
+            this.vx *= 0.8;
+          }
+        }
+
         if (this.stateTimer === 0 && this.state !== 'ko' && this.state !== 'win') {
+          if (this.state === 'jacare') {
+            spawnParticles(this.x, this.y - 50, '#4ade80', 14);
+          }
+          this.isSuperSpecial = false;
           this.state = this.isGrounded ? 'idle' : 'jump';
         }
       }
@@ -342,14 +479,15 @@
         if (this.state === 'jump') this.state = 'idle';
       }
 
-      // Friction when not actively walking
-      if (this.state !== 'walk') {
+      // Friction when not actively walking or jacaré dashing
+      if (this.state !== 'walk' && this.state !== 'jacare') {
         this.vx *= 0.8;
         if (Math.abs(this.vx) < 0.2) this.vx = 0;
       }
 
       // Arena bounds
-      this.x = Math.max(54, Math.min(W - 54, this.x));
+      const margin = this.state === 'jacare' ? 70 : 54;
+      this.x = Math.max(margin, Math.min(W - margin, this.x));
 
       // Push apart if overlapping
       const minSep = 54;
@@ -368,11 +506,11 @@
 
     updateHuman() {
       if (this.isAttacking) {
-        this.vx *= 0.7;
+        if (this.state !== 'jacare') this.vx *= 0.7;
         return;
       }
 
-      const isSinglePlayerP1 = gameMode !== '2p' && this.slot === 1;
+      const isSinglePlayerP1 = selectedMode === '1p' && this.slot === 1;
 
       const left =
         this.slot === 1
@@ -447,16 +585,16 @@
 
     updateAI(opponent) {
       if (this.isAttacking) {
-        this.vx *= 0.7;
+        if (this.state !== 'jacare') this.vx *= 0.7;
         return;
       }
 
       const dist = Math.abs(opponent.x - this.x);
       const dir = opponent.x >= this.x ? 1 : -1;
 
-      // Dodge incoming projectile
+      // Jump over incoming meat projectile
       const incomingProj = projectiles.find(
-        (p) => p.owner !== this && Math.abs(p.x - this.x) < 150 && Math.sign(p.vx) === -dir
+        (p) => p.owner !== this && Math.abs(p.x - this.x) < 155 && Math.sign(p.vx) === -dir
       );
       if (incomingProj && this.isGrounded && Math.random() < 0.18) {
         this.vy = -16.5;
@@ -465,8 +603,8 @@
         return;
       }
 
-      // Block if opponent is attacking nearby
-      if (opponent.isAttacking && dist < 115 && this.isGrounded && Math.random() < 0.35) {
+      // Block if opponent attacks nearby
+      if (opponent.isAttacking && dist < 125 && this.isGrounded && Math.random() < 0.32) {
         this.state = 'crouch';
         this.blocking = true;
         this.vx = 0;
@@ -477,7 +615,12 @@
       if (this.aiThinkTimer <= 0) {
         this.aiThinkTimer = 10 + Math.floor(Math.random() * 14);
 
-        if (dist > 220 && this.energy >= 40 && Math.random() < 0.42) {
+        // Bolsonaro CPU uses jacaré dash at medium range; Lula CPU throws meat at mid/long range
+        if (this.cfg.id === 'bolsonaro' && dist > 110 && dist < 320 && this.energy >= 40 && Math.random() < 0.4) {
+          this.startAttack('special');
+          return;
+        }
+        if (this.cfg.id === 'lula' && dist > 200 && this.energy >= 40 && Math.random() < 0.42) {
           this.startAttack('special');
           return;
         }
@@ -497,7 +640,6 @@
         }
       }
 
-      // Movement
       if (dist > 90) {
         this.vx = dir * 4.3;
         if (this.isGrounded) this.state = 'walk';
@@ -510,6 +652,95 @@
       }
     }
 
+    drawJacare() {
+      const scale = this.isSuperSpecial ? 1.25 : 1;
+      const chomp = Math.abs(Math.sin(this.animTick * 0.45)) * 12;
+      const tailWag = Math.sin(this.animTick * 0.5) * 6;
+
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      // Super aura
+      if (this.isSuperSpecial) {
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, -28, 78, 36, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tail
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(-40, -28);
+      ctx.lineTo(-82, -20 + tailWag);
+      ctx.lineTo(-42, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main scaly body
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(-44, -40, 82, 28);
+
+      // Yellow/light belly
+      ctx.fillStyle = '#bef264';
+      ctx.fillRect(-38, -16, 70, 8);
+
+      // Dorsal spikes / ridges
+      ctx.fillStyle = '#14532d';
+      for (let sx = -38; sx <= 22; sx += 14) {
+        ctx.beginPath();
+        ctx.moveTo(sx, -40);
+        ctx.lineTo(sx + 6, -50);
+        ctx.lineTo(sx + 12, -40);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Legs
+      const legMove = Math.sin(this.animTick * 0.6) * 8;
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(-32 + legMove, -14, 14, 14);
+      ctx.fillRect(14 - legMove, -14, 14, 14);
+
+      // Head / Upper Jaw (snapping!)
+      ctx.save();
+      ctx.translate(34, -30);
+      ctx.rotate(-chomp * 0.025);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(0, -14, 44, 16);
+      // Nostril
+      ctx.fillStyle = '#052e16';
+      ctx.fillRect(36, -12, 4, 4);
+      // Eye ridge + fierce yellow eye
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(4, -20, 14, 8);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(8, -18, 7, 6);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(12, -17, 3, 4);
+      // Upper teeth
+      ctx.fillStyle = '#ffffff';
+      for (let tx = 8; tx <= 36; tx += 8) {
+        ctx.fillRect(tx, 2, 4, 5);
+      }
+      ctx.restore();
+
+      // Lower Jaw
+      ctx.save();
+      ctx.translate(34, -20);
+      ctx.rotate(chomp * 0.02);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 0, 40, 10);
+      // Lower teeth
+      ctx.fillStyle = '#ffffff';
+      for (let tx = 10; tx <= 34; tx += 8) {
+        ctx.fillRect(tx, -4, 4, 4);
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
     draw() {
       ctx.save();
       ctx.translate(this.x, this.y);
@@ -517,10 +748,17 @@
       // Ground shadow
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, 34, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, this.state === 'jacare' ? 56 : 34, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.scale(this.facing, 1);
+
+      // Bolsonaro Jacaré Transformation!
+      if (this.state === 'jacare') {
+        this.drawJacare();
+        ctx.restore();
+        return;
+      }
 
       const crouchOffset = this.state === 'crouch' ? 28 : 0;
       const bob =
@@ -542,23 +780,19 @@
       // Legs
       const legSwing = this.state === 'walk' ? Math.sin(this.animTick * 0.35) * 12 : 0;
       ctx.fillStyle = '#111827';
-      // Back leg
       ctx.fillRect(-16 - legSwing * 0.4, -42 + crouchOffset * 0.5, 14, 42 - crouchOffset * 0.5);
 
-      // Front leg (or Kick!)
       if (this.state === 'kick') {
         ctx.save();
         ctx.translate(8, -46 + crouchOffset * 0.5);
         ctx.rotate(-0.15);
         ctx.fillStyle = '#111827';
         ctx.fillRect(0, -8, 52, 16);
-        // Shoe
         ctx.fillStyle = '#05070c';
         ctx.fillRect(46, -10, 14, 18);
         ctx.restore();
       } else {
         ctx.fillRect(2 + legSwing * 0.4, -42 + crouchOffset * 0.5, 14, 42 - crouchOffset * 0.5);
-        // Shoes
         ctx.fillStyle = '#05070c';
         ctx.fillRect(-18 - legSwing * 0.4, -8, 18, 8);
         ctx.fillRect(2 + legSwing * 0.4, -8, 18, 8);
@@ -581,7 +815,7 @@
       ctx.fillStyle = this.cfg.tie;
       ctx.fillRect(-3, bodyY + 4, 6, 30);
 
-      // Presidential sash detail on shoulder (subtle gold/green or red/gold)
+      // Accent stripe
       ctx.fillStyle = this.cfg.accent;
       ctx.fillRect(-22, bodyY + 2, 44, 4);
 
@@ -590,24 +824,22 @@
       ctx.fillStyle = this.cfg.skin;
       ctx.fillRect(-16, headY, 32, 32);
 
-      // Hair
+      // Hair & Beard
       ctx.fillStyle = this.cfg.hair;
       if (this.cfg.id === 'lula') {
         ctx.fillRect(-17, headY - 4, 34, 10);
         ctx.fillRect(-17, headY, 5, 14);
-        // Beard
         ctx.fillRect(-15, headY + 19, 30, 14);
         ctx.fillStyle = '#bfc6d4';
         ctx.fillRect(-11, headY + 24, 22, 9);
       } else {
-        // Bolsonaro parted hair
         ctx.fillRect(-17, headY - 5, 34, 11);
         ctx.fillRect(-17, headY + 2, 7, 10);
         ctx.fillStyle = '#a3917e';
         ctx.fillRect(-6, headY - 5, 18, 6);
       }
 
-      // Eyes & determined brow
+      // Eyes & brow
       ctx.fillStyle = '#111';
       ctx.fillRect(4, headY + 12, 4, 4);
       ctx.fillRect(-4, headY + 12, 4, 4);
@@ -617,33 +849,24 @@
       // Arms
       ctx.fillStyle = this.cfg.suit;
       if (this.state === 'punch') {
-        // Extended punch arm
         ctx.fillRect(6, bodyY + 8, 48, 14);
         ctx.fillStyle = this.cfg.skin;
         ctx.fillRect(50, bodyY + 7, 15, 16);
       } else if (this.state === 'special') {
-        // Hadouken double hands forward
-        ctx.fillRect(8, bodyY + 8, 34, 16);
+        // Throwing meat pose
+        ctx.fillRect(8, bodyY + 6, 36, 15);
         ctx.fillStyle = this.cfg.skin;
-        ctx.fillRect(40, bodyY + 7, 14, 18);
-        // Energy glow in hands
-        ctx.fillStyle = this.cfg.projCore;
-        ctx.beginPath();
-        ctx.arc(54, bodyY + 16, 12, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(42, bodyY + 5, 14, 16);
       } else if (this.blocking) {
-        // Guard pose
         ctx.fillRect(6, bodyY + 4, 16, 28);
         ctx.fillStyle = this.cfg.skin;
         ctx.fillRect(10, bodyY - 2, 12, 12);
       } else {
-        // Fighting stance arms
         ctx.fillRect(10, bodyY + 12, 16, 24);
         ctx.fillStyle = this.cfg.skin;
         ctx.fillRect(18, bodyY + 10, 12, 12);
       }
 
-      // Victory aura
       if (this.state === 'win') {
         ctx.strokeStyle = '#ffd700';
         ctx.lineWidth = 3;
@@ -655,7 +878,6 @@
   }
 
   // Game state
-  let gameMode = '1p-lula'; // '1p-lula', '1p-bolso', '2p'
   let p1 = null;
   let p2 = null;
   let roundNumber = 1;
@@ -693,26 +915,22 @@
       x,
       y,
       vy: -1.1,
-      life: 45,
+      life: 48,
       color,
     });
   }
 
-  function startMatch(mode) {
-    gameMode = mode;
-    if (mode === '1p-lula') {
-      p1 = new Fighter(CHARACTERS.lula, 250, 1, false, 1);
-      p2 = new Fighter(CHARACTERS.bolsonaro, W - 250, -1, true, 2);
-    } else if (mode === '1p-bolso') {
-      p1 = new Fighter(CHARACTERS.bolsonaro, 250, 1, false, 1);
-      p2 = new Fighter(CHARACTERS.lula, W - 250, -1, true, 2);
-    } else {
-      p1 = new Fighter(CHARACTERS.lula, 250, 1, false, 1);
-      p2 = new Fighter(CHARACTERS.bolsonaro, W - 250, -1, false, 2);
-    }
+  function startMatch() {
+    const p1Cfg = CHARACTERS[selectedP1Char];
+    const p2Cfg = CHARACTERS[selectedP1Char === 'lula' ? 'bolsonaro' : 'lula'];
+    const isP2CPU = selectedMode === '1p';
+
+    p1 = new Fighter(p1Cfg, 250, 1, false, 1);
+    p2 = new Fighter(p2Cfg, W - 250, -1, isP2CPU, 2);
 
     roundNumber = 1;
     paused = false;
+    btnPause.textContent = '⏸ PAUSAR';
     menuOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
     startRound();
@@ -753,7 +971,7 @@
   }
 
   function checkCollisions() {
-    // Melee hits
+    // Melee & Jacaré Dash hits
     [
       [p1, p2],
       [p2, p1],
@@ -771,11 +989,26 @@
       }
     });
 
-    // Projectiles
+    // Meat Projectiles (Lula)
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.x += pr.vx;
+      pr.y += pr.vy || 0;
+      pr.rotation += pr.spin || 0;
       pr.life--;
+
+      // Barbecue smoke trail
+      if (pr.life % 4 === 0) {
+        particles.push({
+          x: pr.x - Math.sign(pr.vx) * 10,
+          y: pr.y + (Math.random() - 0.5) * 10,
+          vx: -Math.sign(pr.vx) * 0.8,
+          vy: -1.2 - Math.random(),
+          life: 16,
+          size: 5,
+          color: pr.isSuper ? 'rgba(255, 215, 0, 0.7)' : 'rgba(226, 232, 240, 0.65)',
+        });
+      }
 
       const target = pr.owner === p1 ? p2 : p1;
       const hurt = target.getHurtbox();
@@ -788,12 +1021,13 @@
 
       if (rectsOverlap(projRect, hurt)) {
         target.takeHit(pr.damage, pr.knockback, Math.sign(pr.vx), 'special');
-        spawnParticles(pr.x, pr.y, pr.core, 18);
+        spawnParticles(pr.x, pr.y, '#ef4444', 12);
+        spawnParticles(pr.x, pr.y, '#fef08a', 8);
         projectiles.splice(i, 1);
         continue;
       }
 
-      if (pr.life <= 0 || pr.x < -40 || pr.x > W + 40) {
+      if (pr.life <= 0 || pr.x < -50 || pr.x > W + 50 || pr.y > GROUND_Y + 20) {
         projectiles.splice(i, 1);
       }
     }
@@ -832,7 +1066,6 @@
       p2.update(p1, true);
       checkCollisions();
 
-      // Countdown timer
       timerAcc++;
       if (timerAcc >= 60) {
         timerAcc = 0;
@@ -869,7 +1102,6 @@
       }
     }
 
-    // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
       pt.x += pt.vx;
@@ -879,7 +1111,6 @@
       if (pt.life <= 0) particles.splice(i, 1);
     }
 
-    // Floating texts
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
       ft.y += ft.vy;
@@ -887,7 +1118,6 @@
       if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 
-    // Clear one-frame key presses
     for (const k in justPressed) justPressed[k] = false;
   }
 
@@ -895,7 +1125,6 @@
   let bgTick = 0;
   function drawStage() {
     bgTick++;
-    // Sunset sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
     sky.addColorStop(0, '#0f172a');
     sky.addColorStop(0.55, '#1e3a5f');
@@ -904,41 +1133,35 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, GROUND_Y);
 
-    // Sun
     ctx.fillStyle = 'rgba(255, 220, 100, 0.85)';
     ctx.beginPath();
     ctx.arc(W / 2, 235, 62, 0, Math.PI * 2);
     ctx.fill();
 
-    // Congresso Nacional — Two towers
+    // Congresso Nacional
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(W / 2 - 44, 150, 34, 190);
     ctx.fillRect(W / 2 + 10, 150, 34, 190);
-    // Connecting walkway
     ctx.fillRect(W / 2 - 10, 225, 20, 14);
-    // Tower windows
     ctx.fillStyle = '#64748b';
     for (let y = 160; y < 320; y += 14) {
       ctx.fillRect(W / 2 - 40, y, 26, 5);
       ctx.fillRect(W / 2 + 14, y, 26, 5);
     }
 
-    // Base platform of Congresso
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(W / 2 - 220, 325, 440, 35);
 
-    // Senado dome (left)
     ctx.fillStyle = '#f1f5f9';
     ctx.beginPath();
     ctx.arc(W / 2 - 125, 325, 48, Math.PI, 0);
     ctx.fill();
 
-    // Câmara bowl (right)
     ctx.beginPath();
     ctx.arc(W / 2 + 125, 285, 52, 0, Math.PI);
     ctx.fill();
 
-    // Waving Brazilian Flag on left pole
+    // Bandeira do Brasil
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(110, 165, 5, 210);
     const wave = Math.sin(bgTick * 0.1) * 4;
@@ -957,7 +1180,7 @@
     ctx.arc(149, 192 + wave * 0.3, 10, 0, Math.PI * 2);
     ctx.fill();
 
-    // Distant crowd silhouettes cheering
+    // Plateia
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 360, W, 38);
     for (let x = 20; x < W; x += 28) {
@@ -968,14 +1191,13 @@
       ctx.fillRect(x - 7, 372 - jump, 14, 24);
     }
 
-    // Arena floor (Esplanada stone tiles)
+    // Chão
     const floorGrad = ctx.createLinearGradient(0, 396, 0, H);
     floorGrad.addColorStop(0, '#475569');
     floorGrad.addColorStop(1, '#1e293b');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, 396, W, H - 396);
 
-    // Perspective lines
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1000,7 +1222,7 @@
     const barH = 24;
     const topY = 24;
 
-    // Timer box
+    // Timer
     ctx.fillStyle = '#0f172a';
     ctx.strokeStyle = '#ffd700';
     ctx.lineWidth = 3;
@@ -1012,7 +1234,7 @@
     ctx.textAlign = 'center';
     ctx.fillText(String(roundTimer).padStart(2, '0'), W / 2, 47);
 
-    // P1 Health Bar (Left)
+    // P1 Health
     ctx.fillStyle = '#7f1d1d';
     ctx.fillRect(46, topY, barW, barH);
     ctx.fillStyle = '#f59e0b';
@@ -1023,7 +1245,7 @@
     ctx.lineWidth = 3;
     ctx.strokeRect(46, topY, barW, barH);
 
-    // P2 Health Bar (Right, drains toward center)
+    // P2 Health
     const p2X = W - 46 - barW;
     ctx.fillStyle = '#7f1d1d';
     ctx.fillRect(p2X, topY, barW, barH);
@@ -1036,7 +1258,7 @@
     ctx.strokeStyle = '#ffffff';
     ctx.strokeRect(p2X, topY, barW, barH);
 
-    // Names & Round Win Dots
+    // Names & Wins
     ctx.font = '13px "Press Start 2P", monospace';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
@@ -1047,21 +1269,21 @@
     ctx.fillText(p2.cfg.name, W - 46, topY + 46);
     drawWinDots(W - 46 - 190, topY + 40, p2.wins);
 
-    // Special Energy Bars (bottom corners)
-    drawEnergyBar(46, H - 30, 220, p1.energy, p1.cfg.primary, 'ESPECIAL');
-    drawEnergyBar(W - 266, H - 30, 220, p2.energy, p2.cfg.primary, 'ESPECIAL');
+    // Energy Bars
+    const p1Label = p1.cfg.id === 'lula' ? 'CARNE' : 'JACARÉ';
+    const p2Label = p2.cfg.id === 'lula' ? 'CARNE' : 'JACARÉ';
+    drawEnergyBar(46, H - 30, 220, p1.energy, p1.cfg.primary, p1Label);
+    drawEnergyBar(W - 266, H - 30, 220, p2.energy, p2.cfg.primary, p2Label);
 
-    // Round indicator text
     ctx.textAlign = 'center';
     ctx.font = '10px "Press Start 2P", monospace';
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText(`ROUND ${roundNumber}/3`, W / 2, 78);
 
-    // Center Announcement
     if (announcement) {
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '32px "Press Start 2P", monospace';
+      ctx.font = '30px "Press Start 2P", monospace';
       ctx.fillStyle = '#000';
       ctx.fillText(announcement, W / 2 + 4, H / 2 - 26);
       ctx.fillStyle = '#ffd700';
@@ -1109,22 +1331,68 @@
     ctx.font = '9px "Press Start 2P", monospace';
     ctx.fillStyle = val >= 40 ? '#ffd700' : '#94a3b8';
     ctx.textAlign = 'left';
-    ctx.fillText(val >= 100 ? 'SUPER PRONTO!' : val >= 40 ? `${label} PRONTO!` : label, x, y - 5);
+    ctx.fillText(val >= 100 ? `SUPER ${label}!` : val >= 40 ? `${label} PRONTO!` : label, x, y - 5);
+  }
+
+  // Draw Lula's Spinning Steak / Picanha Projectile
+  function drawMeatProjectile(pr) {
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.rotate(pr.rotation);
+
+    const r = pr.radius;
+
+    // Super glow
+    if (pr.isSuper) {
+      ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Fat cap / outer seared crust
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.15, r * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Seared brown border
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Juicy red/brown meat interior
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.08, r * 0.06, r * 0.92, r * 0.58, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Grill marks
+    ctx.strokeStyle = '#450a0a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, -r * 0.3);
+    ctx.lineTo(-r * 0.15, r * 0.35);
+    ctx.moveTo(0, -r * 0.32);
+    ctx.lineTo(r * 0.32, r * 0.32);
+    ctx.stroke();
+
+    // White bone piece
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(r * 0.42, -r * 0.08, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(r * 0.42, -r * 0.08, r * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function drawProjectiles() {
     projectiles.forEach((pr) => {
-      ctx.save();
-      ctx.fillStyle = pr.color;
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = pr.core;
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, pr.radius * 0.55, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      drawMeatProjectile(pr);
     });
   }
 
@@ -1172,10 +1440,8 @@
   }
 
   // UI Events
-  btnP1Lula.addEventListener('click', () => startMatch('1p-lula'));
-  btnP1Bolso.addEventListener('click', () => startMatch('1p-bolso'));
-  btn2P.addEventListener('click', () => startMatch('2p'));
-  btnRematch.addEventListener('click', () => startMatch(gameMode));
+  btnStartFight.addEventListener('click', startMatch);
+  btnRematch.addEventListener('click', startMatch);
   btnBackMenu.addEventListener('click', () => {
     phase = 'menu';
     gameOverOverlay.classList.add('hidden');

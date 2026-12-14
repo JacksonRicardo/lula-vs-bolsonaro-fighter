@@ -19,22 +19,39 @@
     <main class="stage-container">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-      <!-- Menu Inicial / Seleção -->
+      <!-- Menu Inicial / Seleção de Personagem -->
       <div id="menuOverlay" class="overlay">
         <div class="menu-box">
-          <div class="logo-badge">ARCADE EDITION</div>
-          <h2 class="menu-title">ESCOLHA O MODO DE JOGO</h2>
+          <div class="logo-badge">CHARACTER SELECT</div>
+          <h2 class="menu-title">ESCOLHA SEU LUTADOR</h2>
 
-          <div class="mode-buttons">
-            <button class="btn btn-red" id="btnP1Lula">
-              1P vs CPU<br /><span>Jogar com LULA</span>
+          <div class="mode-switch">
+            <button class="mode-tab active" id="tab1P">1P vs CPU</button>
+            <button class="mode-tab" id="tab2P">2 JOGADORES (LOCAL)</button>
+          </div>
+
+          <div class="char-select-grid">
+            <button type="button" class="char-card char-lula selected" id="cardLula">
+              <div class="char-tag" id="tagLula">P1</div>
+              <div class="char-avatar avatar-lula">🥩</div>
+              <div class="char-name">LULA</div>
+              <div class="char-special">Especial: Picanha Voadora</div>
+              <div class="char-desc">Arremessa carne giratória com fumaça de churrasco</div>
             </button>
-            <button class="btn btn-green" id="btnP1Bolso">
-              1P vs CPU<br /><span>Jogar com BOLSONARO</span>
+
+            <div class="vs-badge">VS</div>
+
+            <button type="button" class="char-card char-bolso" id="cardBolso">
+              <div class="char-tag cpu-tag" id="tagBolso">CPU</div>
+              <div class="char-avatar avatar-bolso">🐊</div>
+              <div class="char-name">BOLSONARO</div>
+              <div class="char-special">Especial: Modo Jacaré</div>
+              <div class="char-desc">Vira jacaré e avança com mordida feroz</div>
             </button>
-            <button class="btn btn-gold" id="btn2P">
-              2 JOGADORES (LOCAL)<br /><span>LULA vs BOLSONARO</span>
-            </button>
+          </div>
+
+          <div class="start-row">
+            <button class="btn btn-gold btn-fight" id="btnStartFight">⚔️ INICIAR LUTA!</button>
           </div>
 
           <div class="controls-preview">
@@ -61,7 +78,7 @@
           <p class="final-score" id="finalScoreText">Placar Final: 2 x 1</p>
           <div class="mode-buttons">
             <button class="btn btn-gold" id="btnRematch">REVANCHE</button>
-            <button class="btn btn-dark" id="btnBackMenu">MENU PRINCIPAL</button>
+            <button class="btn btn-dark" id="btnBackMenu">TROCAR LUTADOR</button>
           </div>
         </div>
       </div>
@@ -70,7 +87,7 @@
     <div class="toolbar">
       <button id="btnSound" class="tool-btn">🔊 SOM: LIGADO</button>
       <button id="btnPause" class="tool-btn">⏸ PAUSAR</button>
-      <button id="btnReset" class="tool-btn">↺ MENU</button>
+      <button id="btnReset" class="tool-btn">↺ SELEÇÃO</button>
     </div>
 
     <!-- Controles Touch para Celular -->

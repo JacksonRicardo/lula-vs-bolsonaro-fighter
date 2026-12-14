@@ -1,9 +1,13 @@
 # 🇧🇷 Brasília Fighter II — Lula vs Bolsonaro
 
-Jogo de luta estilo **Street Fighter** em HTML5 Canvas, com **3 rounds (melhor de 3)**, modo **1P vs CPU** e **2 Jogadores Local**, cenários de Brasília (Congresso Nacional) e efeitos sonoros retrô via Web Audio API.
+Jogo de luta estilo **Street Fighter** em HTML5 Canvas, com **seleção de personagem**, **3 rounds (melhor de 3)**, modo **1P vs CPU** e **2 Jogadores Local**, cenário do Congresso Nacional e efeitos sonoros retrô via Web Audio API.
 
 ## 🎮 Jogar Online (GitHub Pages)
 👉 **[Clique aqui para jogar](https://jacksonricardo.github.io/lula-vs-bolsonaro-fighter/)**
+
+## 🥊 Personagens e Poderes Especiais
+- **Lula:** Especial **Picanha Voadora** (arremessa uma carne giratória com fumaça de churrasco) e Super **Churrascão Supremo** (rajada de carnes).
+- **Bolsonaro:** Especial **Modo Jacaré** (transforma-se em jacaré e avança mordendo) e Super **Jacaré Supremo** (jacaré gigante com aura dourada).
 
 ## 🕹️ Controles
 
@@ -22,9 +26,3 @@ Jogo de luta estilo **Street Fighter** em HTML5 Canvas, com **3 rounds (melhor d
 - `J` — Soco
 - `K` — Chute
 - `L` — Especial / Super
-
-## ⚙️ Recursos
-- **Melhor de 3 rounds** com cronômetro de 99 segundos, K.O. e pontuação de vitórias.
-- **Personagens:** Lula (`Picanha-Douken` / `Faz o L Supremo`) e Bolsonaro (`Mito-Douken` / `Taokei Fury`).
-- **Inteligência Artificial** para jogar sozinho contra a CPU.
-- **Controles touch** automáticos para celular.
