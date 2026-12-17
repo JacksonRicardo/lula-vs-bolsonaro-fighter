@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Brasília Fighter II — Lula vs Bolsonaro</title>
+  <title>Street Fighter II — World Warrior Tribute</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -12,75 +12,102 @@
 <body>
   <div class="arcade-wrapper" id="arcadeWrapper">
     <header class="arcade-header">
-      <h1>🇧🇷 BRASÍLIA FIGHTER II</h1>
-      <p class="subtitle">LULA vs BOLSONARO • MELHOR DE 3 ROUNDS</p>
+      <h1>STREET FIGHTER II</h1>
+      <p class="subtitle">WORLD WARRIOR ARCADE • MELHOR DE 3 ROUNDS</p>
     </header>
 
     <main class="stage-container">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-      <!-- Menu Inicial / Seleção de Personagem -->
+      <!-- Menu Inicial / Seleção de Personagens -->
       <div id="menuOverlay" class="overlay">
         <div class="menu-box">
-          <div class="logo-badge">CHARACTER SELECT</div>
-          <h2 class="menu-title">ESCOLHA SEU LUTADOR</h2>
+          <div class="logo-badge">PLAYER SELECT</div>
+          <h2 class="menu-title">ESCOLHA OS LUTADORES E O CENÁRIO</h2>
 
-          <div class="mode-switch">
-            <button type="button" class="mode-tab active" id="tab1P">1P vs CPU</button>
-            <button type="button" class="mode-tab" id="tab2P">2 JOGADORES (LOCAL)</button>
+          <div class="top-options">
+            <div class="mode-switch">
+              <button type="button" class="mode-tab active" id="tab1P">1P vs CPU</button>
+              <button type="button" class="mode-tab" id="tab2P">2P LOCAL</button>
+            </div>
+
+            <div class="mode-switch">
+              <button type="button" class="mode-tab active" id="stageJapan">🏯 SUZAKU CASTLE</button>
+              <button type="button" class="mode-tab" id="stageUsa">✈️ AIR FORCE BASE</button>
+            </div>
           </div>
 
-          <div class="char-select-grid">
-            <button type="button" class="char-card char-lula selected" id="cardLula">
-              <div class="char-tag" id="tagLula">P1</div>
-              <div class="char-avatar avatar-lula">🥩</div>
-              <div class="char-name">LULA</div>
-              <div class="char-special">Especial: Picanha Voadora</div>
-              <div class="char-desc">Arremessa carne giratória com fumaça de churrasco</div>
+          <div class="select-turn-hint" id="selectHint">
+            Clique para escolher <strong>P1</strong> (ou use o botão abaixo para alternar P1 / P2)
+          </div>
+
+          <div class="roster-grid" id="rosterGrid">
+            <button type="button" class="char-card char-ryu" data-char="ryu">
+              <div class="char-badges" id="badges-ryu"></div>
+              <div class="char-flag">🇯🇵</div>
+              <div class="char-name">RYU</div>
+              <div class="char-special">Hadouken</div>
+              <div class="char-desc">Equilibrado • Projétil de energia</div>
             </button>
 
-            <div class="vs-badge">VS</div>
+            <button type="button" class="char-card char-ken" data-char="ken">
+              <div class="char-badges" id="badges-ken"></div>
+              <div class="char-flag">🇺🇸</div>
+              <div class="char-name">KEN</div>
+              <div class="char-special">Shoryuken</div>
+              <div class="char-desc">Agressivo • Uppercut flamejante</div>
+            </button>
 
-            <button type="button" class="char-card char-bolso" id="cardBolso">
-              <div class="char-tag cpu-tag" id="tagBolso">CPU</div>
-              <div class="char-avatar avatar-bolso">🐊</div>
-              <div class="char-name">BOLSONARO</div>
-              <div class="char-special">Especial: Modo Jacaré</div>
-              <div class="char-desc">Vira jacaré e avança com mordida feroz</div>
+            <button type="button" class="char-card char-chunli" data-char="chunli">
+              <div class="char-badges" id="badges-chunli"></div>
+              <div class="char-flag">🇨🇳</div>
+              <div class="char-name">CHUN-LI</div>
+              <div class="char-special">Lightning Legs</div>
+              <div class="char-desc">Veloz • Chutes rápidos + Kikosho</div>
+            </button>
+
+            <button type="button" class="char-card char-guile" data-char="guile">
+              <div class="char-badges" id="badges-guile"></div>
+              <div class="char-flag">🇺🇸</div>
+              <div class="char-name">GUILE</div>
+              <div class="char-special">Sonic Boom</div>
+              <div class="char-desc">Forte • Lâmina sônica veloz</div>
             </button>
           </div>
 
           <div class="start-row">
-            <button type="button" class="btn btn-gold btn-fight" id="btnStartFight">⚔️ INICIAR LUTA!</button>
+            <button type="button" class="btn btn-dark btn-slot" id="btnToggleSlot">SELECIONANDO: P1</button>
+            <button type="button" class="btn btn-gold btn-fight" id="btnStartFight">⚔️ FIGHT!</button>
           </div>
 
           <div class="controls-preview">
             <div class="ctrl-col">
               <h3>JOGADOR 1</h3>
-              <p><kbd>A</kbd> <kbd>D</kbd> Mover &nbsp;|&nbsp; <kbd>W</kbd> Pular &nbsp;|&nbsp; <kbd>S</kbd> Defender</p>
-              <p><kbd>F</kbd> Soco &nbsp;|&nbsp; <kbd>G</kbd> Chute &nbsp;|&nbsp; <kbd>H</kbd> Especial</p>
+              <p><kbd>A</kbd> <kbd>D</kbd> Mover &nbsp;|&nbsp; <kbd>W</kbd> Pular &nbsp;|&nbsp; <kbd>S</kbd> Agachar/Defender</p>
+              <p><kbd>F</kbd> Soco &nbsp;|&nbsp; <kbd>G</kbd> Chute &nbsp;|&nbsp; <kbd>H</kbd> Especial / Super</p>
               <p class="hint">(No modo 1P, setas + <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> também funcionam)</p>
             </div>
             <div class="ctrl-col">
               <h3>JOGADOR 2 (Local)</h3>
-              <p><kbd>←</kbd> <kbd>→</kbd> Mover &nbsp;|&nbsp; <kbd>↑</kbd> Pular &nbsp;|&nbsp; <kbd>↓</kbd> Defender</p>
-              <p><kbd>J</kbd> Soco &nbsp;|&nbsp; <kbd>K</kbd> Chute &nbsp;|&nbsp; <kbd>L</kbd> Especial</p>
+              <p><kbd>←</kbd> <kbd>→</kbd> Mover &nbsp;|&nbsp; <kbd>↑</kbd> Pular &nbsp;|&nbsp; <kbd>↓</kbd> Agachar/Defender</p>
+              <p><kbd>J</kbd> Soco &nbsp;|&nbsp; <kbd>K</kbd> Chute &nbsp;|&nbsp; <kbd>L</kbd> Especial / Super</p>
             </div>
           </div>
 
-          <p class="mobile-controls-tip">📱 Use os botões na tela para mover, defender e soltar o Especial!</p>
+          <p class="mobile-controls-tip">📱 Use o controle arcade na tela para mover, defender e soltar o Especial!</p>
         </div>
       </div>
 
       <!-- Tela de Fim de Luta -->
       <div id="gameOverOverlay" class="overlay hidden">
-        <div class="menu-box">
-          <div class="logo-badge" id="winnerBadge">CAMPEÃO DA PRAÇA DOS TRÊS PODERES</div>
-          <h2 class="menu-title" id="winnerTitle">LULA VENCEU!</h2>
+        <div class="menu-box gameover-box">
+          <div class="logo-badge" id="winnerBadge">YOU WIN!</div>
+          <h2 class="menu-title" id="winnerTitle">RYU WINS!</h2>
+          <p class="winner-quote" id="winnerQuote">"Você precisa derrotar meu Sheng Long para ter uma chance."</p>
           <p class="final-score" id="finalScoreText">Placar Final: 2 x 1</p>
           <div class="mode-buttons">
             <button type="button" class="btn btn-gold" id="btnRematch">REVANCHE</button>
-            <button type="button" class="btn btn-dark" id="btnBackMenu">TROCAR LUTADOR</button>
+            <button type="button" class="btn btn-dark" id="btnBackMenu">PLAYER SELECT</button>
           </div>
         </div>
       </div>
@@ -89,7 +116,7 @@
     <div class="toolbar">
       <button type="button" id="btnSound" class="tool-btn">🔊 SOM: ON</button>
       <button type="button" id="btnPause" class="tool-btn">⏸ PAUSAR</button>
-      <button type="button" id="btnReset" class="tool-btn">↺ SELEÇÃO</button>
+      <button type="button" id="btnReset" class="tool-btn">↺ SELECT</button>
       <button type="button" id="btnFullscreen" class="tool-btn">⛶ TELA CHEIA</button>
     </div>
 

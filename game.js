@@ -6,15 +6,17 @@
   const menuOverlay = document.getElementById('menuOverlay');
   const gameOverOverlay = document.getElementById('gameOverOverlay');
   const winnerTitle = document.getElementById('winnerTitle');
+  const winnerQuote = document.getElementById('winnerQuote');
   const finalScoreText = document.getElementById('finalScoreText');
 
   const tab1P = document.getElementById('tab1P');
   const tab2P = document.getElementById('tab2P');
-  const cardLula = document.getElementById('cardLula');
-  const cardBolso = document.getElementById('cardBolso');
-  const tagLula = document.getElementById('tagLula');
-  const tagBolso = document.getElementById('tagBolso');
+  const stageJapanBtn = document.getElementById('stageJapan');
+  const stageUsaBtn = document.getElementById('stageUsa');
+  const btnToggleSlot = document.getElementById('btnToggleSlot');
+  const selectHint = document.getElementById('selectHint');
   const btnStartFight = document.getElementById('btnStartFight');
+  const rosterCards = document.querySelectorAll('.char-card');
 
   const btnRematch = document.getElementById('btnRematch');
   const btnBackMenu = document.getElementById('btnBackMenu');
@@ -29,50 +31,169 @@
   const GRAVITY = 0.78;
   const ROUND_TIME = 99;
 
-  // Selection state
+  // Character definitions
+  const CHARACTERS = {
+    ryu: {
+      id: 'ryu',
+      name: 'RYU',
+      speed: 5.3,
+      jumpPower: 16.5,
+      specialType: 'hadouken',
+      specialName: 'HADOUKEN!',
+      superName: 'SHINKU HADOUKEN!',
+      quote: '"A resposta está no coração da batalha."',
+      gi: '#f1f5f9',
+      giShade: '#cbd5e1',
+      belt: '#111827',
+      headband: '#dc2626',
+      skin: '#f1c29b',
+      hair: '#1f1612',
+      gloves: '#b91c1c',
+      projOuter: '#2563eb',
+      projInner: '#93c5fd',
+      barColor: '#38bdf8',
+    },
+    ken: {
+      id: 'ken',
+      name: 'KEN',
+      speed: 5.8,
+      jumpPower: 16.8,
+      specialType: 'shoryuken',
+      specialName: 'SHORYUKEN!',
+      superName: 'SHINRYUKEN!',
+      quote: '"Me ataque com tudo o que você tem!"',
+      gi: '#dc2626',
+      giShade: '#991b1b',
+      belt: '#111827',
+      headband: null,
+      skin: '#f4c7a1',
+      hair: '#facc15',
+      gloves: '#7f1d1d',
+      projOuter: '#f97316',
+      projInner: '#fef08a',
+      barColor: '#f97316',
+    },
+    chunli: {
+      id: 'chunli',
+      name: 'CHUN-LI',
+      speed: 6.4,
+      jumpPower: 17.8,
+      specialType: 'lightning',
+      specialName: 'HYAKURETSUKYAKU!',
+      superName: 'KIKOSHO!',
+      quote: '"Eu sou a mulher mais forte do mundo!"',
+      gi: '#1d4ed8',
+      giShade: '#1e3a8a',
+      trim: '#facc15',
+      skin: '#f7cfb0',
+      hair: '#1e1b18',
+      boots: '#f8fafc',
+      projOuter: '#06b6d4',
+      projInner: '#cffafe',
+      barColor: '#22d3ee',
+    },
+    guile: {
+      id: 'guile',
+      name: 'GUILE',
+      speed: 5.1,
+      jumpPower: 16.2,
+      specialType: 'sonicboom',
+      specialName: 'SONIC BOOM!',
+      superName: 'SONIC HURRICANE!',
+      quote: '"Vá para casa e seja um homem de família."',
+      shirt: '#15803d',
+      pants: '#3f6212',
+      skin: '#f2c199',
+      hair: '#fde047',
+      boots: '#1c1917',
+      projOuter: '#eab308',
+      projInner: '#fef9c3',
+      barColor: '#eab308',
+    },
+  };
+
+  // Menu Selection State
   let selectedMode = '1p'; // '1p' | '2p'
-  let selectedP1Char = 'lula'; // 'lula' | 'bolsonaro'
+  let selectedStage = 'japan'; // 'japan' | 'usa'
+  let activeSelectSlot = 1; // 1 = choosing P1, 2 = choosing P2/CPU
+  let selectedP1 = 'ryu';
+  let selectedP2 = 'ken';
 
   function refreshSelectUI() {
     tab1P.classList.toggle('active', selectedMode === '1p');
     tab2P.classList.toggle('active', selectedMode === '2p');
+    stageJapanBtn.classList.toggle('active', selectedStage === 'japan');
+    stageUsaBtn.classList.toggle('active', selectedStage === 'usa');
 
     const p2Label = selectedMode === '1p' ? 'CPU' : 'P2';
-    const lulaIsP1 = selectedP1Char === 'lula';
+    btnToggleSlot.textContent =
+      activeSelectSlot === 1 ? 'SELECIONANDO: P1' : `SELECIONANDO: ${p2Label}`;
+    selectHint.innerHTML =
+      activeSelectSlot === 1
+        ? `Escolhendo <strong>P1</strong> • Clique no lutador desejado`
+        : `Escolhendo <strong>${p2Label}</strong> • Clique no oponente desejado`;
 
-    cardLula.classList.toggle('selected', lulaIsP1);
-    cardBolso.classList.toggle('selected', !lulaIsP1);
+    rosterCards.forEach((card) => {
+      const id = card.dataset.char;
+      const isP1 = selectedP1 === id;
+      const isP2 = selectedP2 === id;
+      card.classList.toggle('p1-selected', isP1);
+      card.classList.toggle('p2-selected', isP2);
 
-    tagLula.textContent = lulaIsP1 ? 'P1' : p2Label;
-    tagLula.classList.toggle('cpu-tag', !lulaIsP1);
-
-    tagBolso.textContent = !lulaIsP1 ? 'P1' : p2Label;
-    tagBolso.classList.toggle('cpu-tag', lulaIsP1);
+      const badgeBox = document.getElementById(`badges-${id}`);
+      badgeBox.innerHTML = '';
+      if (isP1) {
+        const b = document.createElement('span');
+        b.className = 'badge-p1';
+        b.textContent = 'P1';
+        badgeBox.appendChild(b);
+      }
+      if (isP2) {
+        const b = document.createElement('span');
+        b.className = 'badge-p2';
+        b.textContent = p2Label;
+        badgeBox.appendChild(b);
+      }
+    });
   }
 
   tab1P.addEventListener('click', () => {
     selectedMode = '1p';
     refreshSelectUI();
   });
-
   tab2P.addEventListener('click', () => {
     selectedMode = '2p';
     refreshSelectUI();
   });
-
-  cardLula.addEventListener('click', () => {
-    selectedP1Char = 'lula';
+  stageJapanBtn.addEventListener('click', () => {
+    selectedStage = 'japan';
+    refreshSelectUI();
+  });
+  stageUsaBtn.addEventListener('click', () => {
+    selectedStage = 'usa';
+    refreshSelectUI();
+  });
+  btnToggleSlot.addEventListener('click', () => {
+    activeSelectSlot = activeSelectSlot === 1 ? 2 : 1;
     refreshSelectUI();
   });
 
-  cardBolso.addEventListener('click', () => {
-    selectedP1Char = 'bolsonaro';
-    refreshSelectUI();
+  rosterCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      const id = card.dataset.char;
+      if (activeSelectSlot === 1) {
+        selectedP1 = id;
+        activeSelectSlot = 2;
+      } else {
+        selectedP2 = id;
+        activeSelectSlot = 1;
+      }
+      SFX.select();
+      refreshSelectUI();
+    });
   });
 
-  refreshSelectUI();
-
-  // Audio
+  // Web Audio API Arcade SFX
   let soundEnabled = true;
   let audioCtx = null;
 
@@ -105,26 +226,38 @@
   }
 
   const SFX = {
-    punch: () => playTone(210, 0.08, 'square', 0.14, 70),
-    kick: () => playTone(160, 0.11, 'sawtooth', 0.15, 55),
-    block: () => playTone(520, 0.06, 'triangle', 0.12, 300),
-    meatThrow: () => {
-      playTone(340, 0.12, 'triangle', 0.16, 560);
-      setTimeout(() => playTone(480, 0.14, 'square', 0.1, 220), 65);
+    select: () => playTone(620, 0.06, 'square', 0.08, 880),
+    punch: () => playTone(220, 0.08, 'square', 0.14, 75),
+    kick: () => playTone(165, 0.11, 'sawtooth', 0.15, 55),
+    block: () => playTone(560, 0.06, 'triangle', 0.12, 310),
+    hadouken: () => {
+      playTone(260, 0.22, 'sawtooth', 0.16, 620);
+      setTimeout(() => playTone(480, 0.18, 'square', 0.11, 220), 80);
     },
-    jacareRoar: () => {
-      playTone(130, 0.28, 'sawtooth', 0.2, 65);
-      setTimeout(() => playTone(190, 0.22, 'square', 0.15, 75), 90);
+    shoryuken: () => {
+      playTone(180, 0.3, 'sawtooth', 0.18, 820);
+      setTimeout(() => playTone(440, 0.22, 'triangle', 0.14, 960), 70);
+    },
+    sonicboom: () => {
+      playTone(720, 0.14, 'sawtooth', 0.14, 240);
+      setTimeout(() => playTone(520, 0.14, 'square', 0.1, 180), 45);
+    },
+    lightning: () => {
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => playTone(260 + i * 70, 0.05, 'square', 0.11, 120), i * 55);
+      }
     },
     ko: () => {
-      playTone(180, 0.45, 'sawtooth', 0.2, 42);
-      setTimeout(() => playTone(120, 0.5, 'square', 0.15, 35), 140);
+      playTone(190, 0.45, 'sawtooth', 0.2, 42);
+      setTimeout(() => playTone(120, 0.55, 'square', 0.16, 35), 140);
     },
     round: () => {
       playTone(440, 0.12, 'square', 0.12);
       setTimeout(() => playTone(660, 0.2, 'square', 0.14), 140);
     },
   };
+
+  refreshSelectUI();
 
   // Input state
   const keys = {};
@@ -146,7 +279,7 @@
     for (const k in keys) keys[k] = false;
   });
 
-  // Multi-touch friendly controls
+  // Multi-touch arcade controls
   document.querySelectorAll('#touchControls button').forEach((btn) => {
     const code = btn.dataset.key;
     const press = (e) => {
@@ -168,44 +301,13 @@
     btn.addEventListener('mouseleave', release);
   });
 
-  const CHARACTERS = {
-    lula: {
-      id: 'lula',
-      name: 'LULA',
-      primary: '#d90429',
-      secondary: '#ffffff',
-      accent: '#ffd700',
-      suit: '#1d2433',
-      tie: '#ef233c',
-      skin: '#f1c29b',
-      hair: '#d9dde5',
-      hasBeard: true,
-      specialName: 'PICANHA VOADORA!',
-      superName: 'CHURRASCÃO SUPREMO!',
-    },
-    bolsonaro: {
-      id: 'bolsonaro',
-      name: 'BOLSONARO',
-      primary: '#009c3b',
-      secondary: '#ffdf00',
-      accent: '#002776',
-      suit: '#182438',
-      tie: '#009c3b',
-      skin: '#f4c7a1',
-      hair: '#8d7b68',
-      hasBeard: false,
-      specialName: 'MODO JACARÉ!',
-      superName: 'JACARÉ SUPREMO!',
-    },
-  };
-
   class Fighter {
     constructor(config, x, facing, isCPU = false, slot = 1) {
       this.cfg = config;
       this.slot = slot;
       this.isCPU = isCPU;
-      this.reset(x, facing);
       this.wins = 0;
+      this.reset(x, facing);
     }
 
     reset(x, facing) {
@@ -213,15 +315,16 @@
       this.y = GROUND_Y;
       this.vx = 0;
       this.vy = 0;
-      this.w = 64;
-      this.h = 132;
+      this.w = 62;
+      this.h = 134;
       this.facing = facing;
       this.hp = 100;
       this.displayHp = 100;
       this.energy = 40;
-      this.state = 'idle';
+      this.state = 'idle'; // idle, walk, jump, crouch, punch, kick, special, shoryuken, lightning, hurt, ko, win
       this.stateTimer = 0;
       this.attackHitApplied = false;
+      this.multiHitTicks = 0;
       this.isSuperSpecial = false;
       this.cooldown = 0;
       this.blocking = false;
@@ -240,20 +343,12 @@
         this.state === 'punch' ||
         this.state === 'kick' ||
         this.state === 'special' ||
-        this.state === 'jacare'
+        this.state === 'shoryuken' ||
+        this.state === 'lightning'
       );
     }
 
     getHurtbox() {
-      if (this.state === 'jacare') {
-        const scale = this.isSuperSpecial ? 1.25 : 1;
-        return {
-          x: this.x - 52 * scale,
-          y: this.y - 54 * scale,
-          w: 104 * scale,
-          h: 54 * scale,
-        };
-      }
       const h = this.state === 'crouch' ? 92 : this.h;
       return {
         x: this.x - this.w / 2,
@@ -265,10 +360,11 @@
 
     getAttackHitbox() {
       if (!this.isAttacking) return null;
+
       if (this.state === 'punch' && this.stateTimer >= 6 && this.stateTimer <= 13) {
         return {
           x: this.facing === 1 ? this.x + 20 : this.x - 76,
-          y: this.y - 104,
+          y: this.y - 106,
           w: 56,
           h: 28,
           damage: 8,
@@ -277,31 +373,47 @@
           type: 'punch',
         };
       }
+
       if (this.state === 'kick' && this.stateTimer >= 8 && this.stateTimer <= 16) {
         return {
-          x: this.facing === 1 ? this.x + 22 : this.x - 88,
-          y: this.y - 68,
-          w: 66,
-          h: 32,
-          damage: 12,
+          x: this.facing === 1 ? this.x + 22 : this.x - 90,
+          y: this.y - 74,
+          w: 68,
+          h: 34,
+          damage: 11,
           knockback: 11,
-          energyGain: 13,
+          energyGain: 12,
           type: 'kick',
         };
       }
-      if (this.state === 'jacare' && this.stateTimer >= 8) {
-        const scale = this.isSuperSpecial ? 1.25 : 1;
+
+      if (this.state === 'shoryuken' && this.stateTimer >= 12) {
         return {
-          x: this.facing === 1 ? this.x + 8 : this.x - 82 * scale,
-          y: this.y - 58 * scale,
-          w: 76 * scale,
-          h: 50 * scale,
-          damage: this.isSuperSpecial ? 25 : 16,
-          knockback: this.isSuperSpecial ? 17 : 12,
+          x: this.facing === 1 ? this.x + 8 : this.x - 68,
+          y: this.y - 152,
+          w: 60,
+          h: 126,
+          damage: this.isSuperSpecial ? 9 : 16,
+          knockback: this.isSuperSpecial ? 9 : 12,
+          energyGain: 0,
+          type: 'special',
+          launch: true,
+        };
+      }
+
+      if (this.state === 'lightning' && this.stateTimer >= 6) {
+        return {
+          x: this.facing === 1 ? this.x + 18 : this.x - 92,
+          y: this.y - 95,
+          w: 74,
+          h: 62,
+          damage: 5,
+          knockback: 4,
           energyGain: 0,
           type: 'special',
         };
       }
+
       return null;
     }
 
@@ -310,14 +422,14 @@
 
       if (type === 'punch') {
         this.state = 'punch';
-        this.stateTimer = 18;
-        this.cooldown = 20;
+        this.stateTimer = 17;
+        this.cooldown = 19;
         this.attackHitApplied = false;
         SFX.punch();
       } else if (type === 'kick') {
         this.state = 'kick';
-        this.stateTimer = 24;
-        this.cooldown = 26;
+        this.stateTimer = 23;
+        this.cooldown = 25;
         this.attackHitApplied = false;
         SFX.kick();
       } else if (type === 'special' && this.energy >= 40) {
@@ -325,101 +437,143 @@
         this.energy = isSuper ? 0 : this.energy - 40;
         this.isSuperSpecial = isSuper;
         this.attackHitApplied = false;
+        this.multiHitTicks = 0;
 
-        if (this.cfg.id === 'lula') {
+        const sp = this.cfg.specialType;
+
+        if (sp === 'hadouken') {
           this.state = 'special';
           this.stateTimer = 24;
-          this.cooldown = 30;
-          SFX.meatThrow();
+          this.cooldown = 28;
+          SFX.hadouken();
 
-          const spawnMeat = (vyOffset = 0, speedBoost = 0, sizeMult = 1, dmg = 15) => {
+          projectiles.push({
+            owner: this,
+            kind: 'hadouken',
+            x: this.x + this.facing * 44,
+            y: this.y - 84,
+            vx: this.facing * (isSuper ? 12.5 : 9.2),
+            radius: isSuper ? 34 : 21,
+            damage: isSuper ? 26 : 15,
+            knockback: isSuper ? 17 : 11,
+            outer: this.cfg.projOuter,
+            inner: this.cfg.projInner,
+            isSuper,
+            life: 115,
+          });
+          spawnParticles(this.x + this.facing * 40, this.y - 84, '#60a5fa', 14);
+        } else if (sp === 'sonicboom') {
+          this.state = 'special';
+          this.stateTimer = 22;
+          this.cooldown = 26;
+          SFX.sonicboom();
+
+          projectiles.push({
+            owner: this,
+            kind: 'sonicboom',
+            x: this.x + this.facing * 42,
+            y: this.y - 86,
+            vx: this.facing * (isSuper ? 13.5 : 10.8),
+            radius: isSuper ? 36 : 22,
+            damage: isSuper ? 25 : 14,
+            knockback: isSuper ? 16 : 10,
+            outer: this.cfg.projOuter,
+            inner: this.cfg.projInner,
+            isSuper,
+            life: 105,
+          });
+          spawnParticles(this.x + this.facing * 38, this.y - 86, '#fde047', 14);
+        } else if (sp === 'shoryuken') {
+          this.state = 'shoryuken';
+          this.stateTimer = isSuper ? 38 : 30;
+          this.cooldown = isSuper ? 42 : 34;
+          this.vx = this.facing * (isSuper ? 7.5 : 6.2);
+          this.vy = isSuper ? -18.5 : -15.5;
+          this.y -= 2;
+          SFX.shoryuken();
+          spawnParticles(this.x, this.y - 50, '#f97316', 20);
+          spawnParticles(this.x, this.y - 80, '#fde047', 12);
+        } else if (sp === 'lightning') {
+          if (isSuper) {
+            // Chun-Li Super: KIKOSHO energy sphere!
+            this.state = 'special';
+            this.stateTimer = 30;
+            this.cooldown = 34;
+            SFX.hadouken();
             projectiles.push({
               owner: this,
-              kind: 'meat',
-              x: this.x + this.facing * 42,
-              y: this.y - 86,
-              vx: this.facing * (9.2 + speedBoost),
-              vy: vyOffset,
-              radius: Math.round(22 * sizeMult),
-              damage: dmg,
-              knockback: isSuper ? 14 : 10,
-              rotation: 0,
-              spin: this.facing * 0.24,
-              isSuper,
-              life: 115,
+              kind: 'kikosho',
+              x: this.x + this.facing * 48,
+              y: this.y - 84,
+              vx: this.facing * 8.2,
+              radius: 44,
+              damage: 28,
+              knockback: 18,
+              outer: this.cfg.projOuter,
+              inner: this.cfg.projInner,
+              isSuper: true,
+              life: 85,
             });
-          };
-
-          if (isSuper) {
-            spawnMeat(0, 2.2, 1.45, 16);
-            spawnMeat(-2.2, 0.8, 0.9, 8);
-            spawnMeat(1.6, 1.0, 0.9, 8);
+            spawnParticles(this.x + this.facing * 44, this.y - 84, '#22d3ee', 22);
           } else {
-            spawnMeat(0, 0, 1.05, 15);
+            // Chun-Li Special: Hyakuretsukyaku (Lightning Legs)
+            this.state = 'lightning';
+            this.stateTimer = 32;
+            this.cooldown = 36;
+            this.vx = this.facing * 2.2;
+            SFX.lightning();
           }
-
-          spawnParticles(this.x + this.facing * 35, this.y - 85, '#f97316', 12);
-          spawnBannerText(
-            isSuper ? this.cfg.superName : this.cfg.specialName,
-            this.x,
-            this.y - 150,
-            isSuper ? '#ffd700' : '#ff4d4d'
-          );
-        } else {
-          this.state = 'jacare';
-          this.stateTimer = isSuper ? 44 : 34;
-          this.cooldown = isSuper ? 48 : 38;
-          this.vx = this.facing * (isSuper ? 11.5 : 8.8);
-          SFX.jacareRoar();
-
-          spawnParticles(this.x, this.y - 50, '#22c55e', 20);
-          spawnParticles(this.x, this.y - 50, '#ffd700', 10);
-          spawnBannerText(
-            isSuper ? this.cfg.superName : this.cfg.specialName,
-            this.x,
-            this.y - 145,
-            isSuper ? '#ffd700' : '#4ade80'
-          );
         }
+
+        spawnBannerText(
+          isSuper ? this.cfg.superName : this.cfg.specialName,
+          this.x,
+          this.y - 152,
+          isSuper ? '#fde047' : this.cfg.barColor
+        );
       }
     }
 
-    takeHit(damage, knockback, fromDir, hitType) {
+    takeHit(damage, knockback, fromDir, hitType, launch = false) {
       if (this.state === 'ko') return;
       const isBlocking = this.blocking && this.facing !== fromDir && this.isGrounded;
-      const finalDamage = isBlocking ? Math.max(2, Math.round(damage * 0.25)) : damage;
+      const finalDamage = isBlocking ? Math.max(2, Math.round(damage * 0.22)) : damage;
       this.hp = Math.max(0, this.hp - finalDamage);
-      this.energy = Math.min(100, this.energy + 8);
+      this.energy = Math.min(100, this.energy + 7);
 
       if (isBlocking) {
         SFX.block();
-        this.vx = fromDir * (knockback * 0.4);
-        spawnParticles(this.x + this.facing * 20, this.y - 80, '#60a5fa', 8);
-        spawnBannerText('DEFESA!', this.x, this.y - 140, '#93c5fd');
+        this.vx = fromDir * (knockback * 0.38);
+        spawnHitSpark(this.x + this.facing * 18, this.y - 82, '#38bdf8', true);
       } else {
-        hitstopFrames = hitType === 'special' ? 7 : 4;
-        screenShake = hitType === 'special' ? 11 : 6;
-        if (!(this.state === 'jacare' && this.isSuperSpecial && this.hp > 0)) {
-          this.state = 'hurt';
-          this.stateTimer = 16;
-          this.vx = fromDir * knockback;
-          if (!this.isGrounded) this.vy = -5;
+        hitstopFrames = hitType === 'special' ? 6 : 4;
+        screenShake = hitType === 'special' ? 10 : 5;
+        this.state = 'hurt';
+        this.stateTimer = 15;
+        this.vx = fromDir * knockback;
+        if (launch) {
+          this.vy = -11.5;
+          this.y -= 2;
+        } else if (!this.isGrounded) {
+          this.vy = -5;
         }
-        spawnParticles(this.x, this.y - 85, '#ffdf00', 14);
-        spawnBannerText(`-${finalDamage}`, this.x, this.y - 138, '#ff4d4d');
+        spawnHitSpark(this.x, this.y - 86, '#fde047', false);
+        spawnParticles(this.x, this.y - 86, '#fb923c', 10);
       }
 
       if (this.hp <= 0) {
         this.state = 'ko';
         this.vx = fromDir * 10;
-        this.vy = -8;
+        this.vy = -9;
+        hitstopFrames = 14;
+        screenShake = 14;
         SFX.ko();
       }
     }
 
     update(opponent, allowControl) {
       this.animTick++;
-      this.displayHp += (this.hp - this.displayHp) * 0.15;
+      this.displayHp += (this.hp - this.displayHp) * 0.14;
       if (this.cooldown > 0) this.cooldown--;
       if (this.comboTimer > 0) {
         this.comboTimer--;
@@ -435,26 +589,25 @@
       if (this.stateTimer > 0) {
         this.stateTimer--;
 
-        if (this.state === 'jacare') {
-          if (this.stateTimer > 10) {
-            this.vx = this.facing * (this.isSuperSpecial ? 10.5 : 8.2);
-            if (this.animTick % 3 === 0) {
-              spawnParticles(
-                this.x - this.facing * 40,
-                this.y - 18,
-                this.isSuperSpecial ? '#ffd700' : '#22c55e',
-                2
-              );
-            }
-          } else {
-            this.vx *= 0.8;
-          }
+        if (this.state === 'shoryuken' && this.animTick % 2 === 0) {
+          spawnParticles(
+            this.x + this.facing * 14,
+            this.y - 110,
+            this.isSuperSpecial ? '#fde047' : '#f97316',
+            3
+          );
+        }
+
+        if (this.state === 'lightning' && this.animTick % 6 === 0) {
+          // Allow multiple hits during Lightning Legs
+          this.attackHitApplied = false;
+        }
+
+        if (this.state === 'shoryuken' && this.isSuperSpecial && this.animTick % 8 === 0) {
+          this.attackHitApplied = false;
         }
 
         if (this.stateTimer === 0 && this.state !== 'ko' && this.state !== 'win') {
-          if (this.state === 'jacare') {
-            spawnParticles(this.x, this.y - 50, '#4ade80', 14);
-          }
           this.isSuperSpecial = false;
           this.state = this.isGrounded ? 'idle' : 'jump';
         }
@@ -481,17 +634,16 @@
         if (this.state === 'jump') this.state = 'idle';
       }
 
-      if (this.state !== 'walk' && this.state !== 'jacare') {
+      if (this.state !== 'walk' && this.state !== 'shoryuken') {
         this.vx *= 0.8;
         if (Math.abs(this.vx) < 0.2) this.vx = 0;
       }
 
-      const margin = this.state === 'jacare' ? 70 : 54;
-      this.x = Math.max(margin, Math.min(W - margin, this.x));
+      this.x = Math.max(54, Math.min(W - 54, this.x));
 
       const minSep = 54;
       const dx = opponent.x - this.x;
-      if (Math.abs(dx) < minSep && Math.abs(this.y - opponent.y) < 90) {
+      if (Math.abs(dx) < minSep && Math.abs(this.y - opponent.y) < 92) {
         const push = (minSep - Math.abs(dx)) / 2;
         if (dx >= 0) {
           this.x -= push;
@@ -505,7 +657,7 @@
 
     updateHuman() {
       if (this.isAttacking) {
-        if (this.state !== 'jacare') this.vx *= 0.7;
+        if (this.state !== 'shoryuken') this.vx *= 0.72;
         return;
       }
 
@@ -562,12 +714,12 @@
       }
 
       if (up && this.isGrounded) {
-        this.vy = -16.5;
+        this.vy = -this.cfg.jumpPower;
         this.y -= 1;
         this.state = 'jump';
       }
 
-      const speed = 5.4;
+      const speed = this.cfg.speed;
       if (left && !right) {
         this.vx = -speed;
         if (this.isGrounded) this.state = 'walk';
@@ -584,7 +736,7 @@
 
     updateAI(opponent) {
       if (this.isAttacking) {
-        if (this.state !== 'jacare') this.vx *= 0.7;
+        if (this.state !== 'shoryuken') this.vx *= 0.72;
         return;
       }
 
@@ -592,16 +744,16 @@
       const dir = opponent.x >= this.x ? 1 : -1;
 
       const incomingProj = projectiles.find(
-        (p) => p.owner !== this && Math.abs(p.x - this.x) < 155 && Math.sign(p.vx) === -dir
+        (p) => p.owner !== this && Math.abs(p.x - this.x) < 160 && Math.sign(p.vx) === -dir
       );
-      if (incomingProj && this.isGrounded && Math.random() < 0.18) {
-        this.vy = -16.5;
+      if (incomingProj && this.isGrounded && Math.random() < 0.2) {
+        this.vy = -this.cfg.jumpPower;
         this.y -= 1;
         this.state = 'jump';
         return;
       }
 
-      if (opponent.isAttacking && dist < 125 && this.isGrounded && Math.random() < 0.32) {
+      if (opponent.isAttacking && dist < 120 && this.isGrounded && Math.random() < 0.34) {
         this.state = 'crouch';
         this.blocking = true;
         this.vx = 0;
@@ -610,18 +762,22 @@
 
       this.aiThinkTimer--;
       if (this.aiThinkTimer <= 0) {
-        this.aiThinkTimer = 10 + Math.floor(Math.random() * 14);
+        this.aiThinkTimer = 9 + Math.floor(Math.random() * 14);
 
-        if (this.cfg.id === 'bolsonaro' && dist > 110 && dist < 320 && this.energy >= 40 && Math.random() < 0.4) {
+        const isProjectileUser =
+          this.cfg.specialType === 'hadouken' || this.cfg.specialType === 'sonicboom';
+
+        if (isProjectileUser && dist > 190 && this.energy >= 40 && Math.random() < 0.42) {
           this.startAttack('special');
           return;
         }
-        if (this.cfg.id === 'lula' && dist > 200 && this.energy >= 40 && Math.random() < 0.42) {
+
+        if (!isProjectileUser && dist < 120 && this.energy >= 40 && Math.random() < 0.36) {
           this.startAttack('special');
           return;
         }
 
-        if (dist < 95) {
+        if (dist < 96) {
           const r = Math.random();
           if (r < 0.45) {
             this.startAttack('punch');
@@ -636,11 +792,12 @@
         }
       }
 
-      if (dist > 90) {
-        this.vx = dir * 4.3;
+      const aiSpeed = this.cfg.speed * 0.82;
+      if (dist > 92) {
+        this.vx = dir * aiSpeed;
         if (this.isGrounded) this.state = 'walk';
-      } else if (dist < 62) {
-        this.vx = -dir * 2.5;
+      } else if (dist < 60) {
+        this.vx = -dir * (aiSpeed * 0.6);
         if (this.isGrounded) this.state = 'walk';
       } else {
         this.vx = 0;
@@ -648,207 +805,216 @@
       }
     }
 
-    drawJacare() {
-      const scale = this.isSuperSpecial ? 1.25 : 1;
-      const chomp = Math.abs(Math.sin(this.animTick * 0.45)) * 12;
-      const tailWag = Math.sin(this.animTick * 0.5) * 6;
-
-      ctx.save();
-      ctx.scale(scale, scale);
-
-      if (this.isSuperSpecial) {
-        ctx.fillStyle = 'rgba(255, 215, 0, 0.28)';
-        ctx.beginPath();
-        ctx.ellipse(0, -28, 78, 36, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.moveTo(-40, -28);
-      ctx.lineTo(-82, -20 + tailWag);
-      ctx.lineTo(-42, -10);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(-44, -40, 82, 28);
-
-      ctx.fillStyle = '#bef264';
-      ctx.fillRect(-38, -16, 70, 8);
-
-      ctx.fillStyle = '#14532d';
-      for (let sx = -38; sx <= 22; sx += 14) {
-        ctx.beginPath();
-        ctx.moveTo(sx, -40);
-        ctx.lineTo(sx + 6, -50);
-        ctx.lineTo(sx + 12, -40);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      const legMove = Math.sin(this.animTick * 0.6) * 8;
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(-32 + legMove, -14, 14, 14);
-      ctx.fillRect(14 - legMove, -14, 14, 14);
-
-      ctx.save();
-      ctx.translate(34, -30);
-      ctx.rotate(-chomp * 0.025);
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(0, -14, 44, 16);
-      ctx.fillStyle = '#052e16';
-      ctx.fillRect(36, -12, 4, 4);
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(4, -20, 14, 8);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(8, -18, 7, 6);
-      ctx.fillStyle = '#000';
-      ctx.fillRect(12, -17, 3, 4);
-      ctx.fillStyle = '#ffffff';
-      for (let tx = 8; tx <= 36; tx += 8) {
-        ctx.fillRect(tx, 2, 4, 5);
-      }
-      ctx.restore();
-
-      ctx.save();
-      ctx.translate(34, -20);
-      ctx.rotate(chomp * 0.02);
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(0, 0, 40, 10);
-      ctx.fillStyle = '#ffffff';
-      for (let tx = 10; tx <= 34; tx += 8) {
-        ctx.fillRect(tx, -4, 4, 4);
-      }
-      ctx.restore();
-
-      ctx.restore();
-    }
-
     draw() {
       ctx.save();
       ctx.translate(this.x, this.y);
 
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, this.state === 'jacare' ? 56 : 34, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 34, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.scale(this.facing, 1);
 
-      if (this.state === 'jacare') {
-        this.drawJacare();
-        ctx.restore();
-        return;
-      }
-
       const crouchOffset = this.state === 'crouch' ? 28 : 0;
       const bob =
         this.state === 'idle'
-          ? Math.sin(this.animTick * 0.15) * 2.5
+          ? Math.sin(this.animTick * 0.16) * 3
           : this.state === 'walk'
-            ? Math.sin(this.animTick * 0.35) * 4
+            ? Math.sin(this.animTick * 0.36) * 4
             : 0;
 
       if (this.state === 'ko') {
         ctx.translate(0, -18);
         ctx.rotate(-Math.PI / 2);
       } else if (this.state === 'hurt') {
-        ctx.rotate(-0.14);
+        ctx.rotate(-0.15);
       }
 
-      const bodyY = -98 + crouchOffset + bob;
+      const bodyY = -100 + crouchOffset + bob;
+      const legSwing = this.state === 'walk' ? Math.sin(this.animTick * 0.36) * 13 : 0;
 
-      const legSwing = this.state === 'walk' ? Math.sin(this.animTick * 0.35) * 12 : 0;
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(-16 - legSwing * 0.4, -42 + crouchOffset * 0.5, 14, 42 - crouchOffset * 0.5);
+      // Outfit colors by fighter
+      const isKarate = this.cfg.id === 'ryu' || this.cfg.id === 'ken';
+      const isChun = this.cfg.id === 'chunli';
+      const isGuile = this.cfg.id === 'guile';
+
+      // Shoryuken flame aura
+      if (this.state === 'shoryuken') {
+        ctx.fillStyle = this.isSuperSpecial ? 'rgba(253,224,71,0.45)' : 'rgba(249,115,22,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(16, bodyY - 12, 34, 62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Legs
+      const pantsColor = isKarate ? this.cfg.gi : isChun ? '#b45309' : this.cfg.pants;
+      ctx.fillStyle = pantsColor;
+      ctx.fillRect(-17 - legSwing * 0.4, -44 + crouchOffset * 0.5, 15, 44 - crouchOffset * 0.5);
 
       if (this.state === 'kick') {
         ctx.save();
-        ctx.translate(8, -46 + crouchOffset * 0.5);
-        ctx.rotate(-0.15);
-        ctx.fillStyle = '#111827';
-        ctx.fillRect(0, -8, 52, 16);
-        ctx.fillStyle = '#05070c';
+        ctx.translate(8, -50 + crouchOffset * 0.5);
+        ctx.rotate(-0.22);
+        ctx.fillStyle = pantsColor;
+        ctx.fillRect(0, -8, 54, 16);
+        ctx.fillStyle = isKarate ? this.cfg.skin : isChun ? this.cfg.boots : this.cfg.boots;
         ctx.fillRect(46, -10, 14, 18);
         ctx.restore();
+      } else if (this.state === 'lightning') {
+        // Rapid multi-kick blur for Chun-Li
+        for (let k = 0; k < 3; k++) {
+          const angle = -0.45 + k * 0.35 + Math.sin(this.animTick * 0.9 + k) * 0.15;
+          ctx.save();
+          ctx.translate(10, -54);
+          ctx.rotate(angle);
+          ctx.fillStyle = k === 1 ? '#22d3ee' : 'rgba(56, 189, 248, 0.55)';
+          ctx.fillRect(0, -6, 62, 12);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(50, -8, 14, 16);
+          ctx.restore();
+        }
       } else {
-        ctx.fillRect(2 + legSwing * 0.4, -42 + crouchOffset * 0.5, 14, 42 - crouchOffset * 0.5);
-        ctx.fillStyle = '#05070c';
-        ctx.fillRect(-18 - legSwing * 0.4, -8, 18, 8);
-        ctx.fillRect(2 + legSwing * 0.4, -8, 18, 8);
+        ctx.fillRect(2 + legSwing * 0.4, -44 + crouchOffset * 0.5, 15, 44 - crouchOffset * 0.5);
+        // Feet / Boots
+        ctx.fillStyle = isKarate ? this.cfg.skin : isChun ? this.cfg.boots : this.cfg.boots;
+        ctx.fillRect(-19 - legSwing * 0.4, -10, 19, 10);
+        ctx.fillRect(2 + legSwing * 0.4, -10, 19, 10);
       }
 
-      ctx.fillStyle = this.cfg.suit;
-      ctx.fillRect(-22, bodyY, 44, 58 - crouchOffset * 0.4);
+      // Torso
+      if (isKarate) {
+        ctx.fillStyle = this.cfg.gi;
+        ctx.fillRect(-23, bodyY, 46, 58 - crouchOffset * 0.4);
+        // Chest V opening
+        ctx.fillStyle = this.cfg.skin;
+        ctx.beginPath();
+        ctx.moveTo(-8, bodyY);
+        ctx.lineTo(8, bodyY);
+        ctx.lineTo(0, bodyY + 24);
+        ctx.closePath();
+        ctx.fill();
+        // Black belt
+        ctx.fillStyle = this.cfg.belt;
+        ctx.fillRect(-23, bodyY + 40 - crouchOffset * 0.25, 46, 8);
+      } else if (isChun) {
+        ctx.fillStyle = this.cfg.gi;
+        ctx.fillRect(-20, bodyY, 40, 62 - crouchOffset * 0.4);
+        // Gold trim
+        ctx.fillStyle = this.cfg.trim;
+        ctx.fillRect(-20, bodyY, 40, 4);
+        ctx.fillRect(-4, bodyY + 4, 8, 38 - crouchOffset * 0.2);
+        // White sash
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-20, bodyY + 38 - crouchOffset * 0.25, 40, 7);
+      } else if (isGuile) {
+        ctx.fillStyle = this.cfg.shirt;
+        ctx.fillRect(-23, bodyY, 46, 56 - crouchOffset * 0.4);
+        // Dog tags
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(2, bodyY + 8, 5, 8);
+        // Belt
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(-23, bodyY + 46 - crouchOffset * 0.25, 46, 7);
+      }
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.moveTo(-7, bodyY);
-      ctx.lineTo(7, bodyY);
-      ctx.lineTo(0, bodyY + 22);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = this.cfg.tie;
-      ctx.fillRect(-3, bodyY + 4, 6, 30);
-
-      ctx.fillStyle = this.cfg.accent;
-      ctx.fillRect(-22, bodyY + 2, 44, 4);
-
+      // Head
       const headY = bodyY - 34;
       ctx.fillStyle = this.cfg.skin;
-      ctx.fillRect(-16, headY, 32, 32);
+      ctx.fillRect(-15, headY, 30, 32);
 
-      ctx.fillStyle = this.cfg.hair;
-      if (this.cfg.id === 'lula') {
-        ctx.fillRect(-17, headY - 4, 34, 10);
-        ctx.fillRect(-17, headY, 5, 14);
-        ctx.fillRect(-15, headY + 19, 30, 14);
-        ctx.fillStyle = '#bfc6d4';
-        ctx.fillRect(-11, headY + 24, 22, 9);
-      } else {
-        ctx.fillRect(-17, headY - 5, 34, 11);
-        ctx.fillRect(-17, headY + 2, 7, 10);
-        ctx.fillStyle = '#a3917e';
-        ctx.fillRect(-6, headY - 5, 18, 6);
+      // Hair / Headband
+      if (this.cfg.id === 'ryu') {
+        ctx.fillStyle = this.cfg.hair;
+        ctx.fillRect(-17, headY - 6, 34, 12);
+        // Flowing red headband
+        ctx.fillStyle = this.cfg.headband;
+        ctx.fillRect(-16, headY + 4, 32, 6);
+        const tailWave = Math.sin(this.animTick * 0.25) * 4;
+        ctx.fillRect(-34, headY + 4 + tailWave * 0.4, 18, 5);
+        ctx.fillRect(-30, headY + 9 + tailWave * 0.6, 14, 4);
+      } else if (this.cfg.id === 'ken') {
+        ctx.fillStyle = this.cfg.hair;
+        ctx.fillRect(-18, headY - 8, 36, 14);
+        ctx.fillRect(-20, headY + 2, 9, 20);
+      } else if (this.cfg.id === 'chunli') {
+        ctx.fillStyle = this.cfg.hair;
+        ctx.fillRect(-16, headY - 6, 32, 12);
+        // Iconic white ox-horn hair buns + ribbons
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-18, headY + 4, 9, 0, Math.PI * 2);
+        ctx.arc(16, headY + 4, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (this.cfg.id === 'guile') {
+        // Iconic tall flattop blonde hair
+        ctx.fillStyle = this.cfg.hair;
+        ctx.beginPath();
+        ctx.moveTo(-16, headY + 4);
+        ctx.lineTo(-22, headY - 18);
+        ctx.lineTo(24, headY - 18);
+        ctx.lineTo(16, headY + 4);
+        ctx.closePath();
+        ctx.fill();
       }
 
+      // Eyes & determined brow
       ctx.fillStyle = '#111';
-      ctx.fillRect(4, headY + 12, 4, 4);
-      ctx.fillRect(-4, headY + 12, 4, 4);
-      ctx.fillStyle = '#333';
-      ctx.fillRect(-6, headY + 9, 16, 2);
+      ctx.fillRect(4, headY + 13, 4, 4);
+      ctx.fillRect(-4, headY + 13, 4, 4);
+      ctx.fillStyle = '#222';
+      ctx.fillRect(-6, headY + 10, 16, 2);
 
-      ctx.fillStyle = this.cfg.suit;
-      if (this.state === 'punch') {
-        ctx.fillRect(6, bodyY + 8, 48, 14);
-        ctx.fillStyle = this.cfg.skin;
-        ctx.fillRect(50, bodyY + 7, 15, 16);
+      // Arms
+      const armColor = isKarate || isGuile ? this.cfg.skin : this.cfg.skin;
+      const gloveColor = isKarate ? this.cfg.gloves : isChun ? '#94a3b8' : '#15803d';
+
+      if (this.state === 'shoryuken') {
+        // Rising Dragon Uppercut fist pointing up!
+        ctx.fillStyle = armColor;
+        ctx.fillRect(6, bodyY - 46, 15, 58);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(4, bodyY - 56, 19, 18);
+      } else if (this.state === 'punch') {
+        ctx.fillStyle = armColor;
+        ctx.fillRect(6, bodyY + 8, 46, 14);
+        ctx.fillStyle = gloveColor;
+        ctx.fillRect(48, bodyY + 6, 16, 18);
       } else if (this.state === 'special') {
-        ctx.fillRect(8, bodyY + 6, 36, 15);
-        ctx.fillStyle = this.cfg.skin;
-        ctx.fillRect(42, bodyY + 5, 14, 16);
+        // Hadouken / Sonic Boom / Kikosho thrust hands
+        ctx.fillStyle = armColor;
+        ctx.fillRect(8, bodyY + 8, 36, 16);
+        ctx.fillStyle = this.cfg.projInner;
+        ctx.beginPath();
+        ctx.arc(52, bodyY + 16, 13, 0, Math.PI * 2);
+        ctx.fill();
       } else if (this.blocking) {
-        ctx.fillRect(6, bodyY + 4, 16, 28);
-        ctx.fillStyle = this.cfg.skin;
-        ctx.fillRect(10, bodyY - 2, 12, 12);
+        ctx.fillStyle = armColor;
+        ctx.fillRect(8, bodyY + 2, 15, 30);
+        ctx.fillStyle = gloveColor;
+        ctx.fillRect(10, bodyY - 4, 14, 12);
       } else {
-        ctx.fillRect(10, bodyY + 12, 16, 24);
-        ctx.fillStyle = this.cfg.skin;
-        ctx.fillRect(18, bodyY + 10, 12, 12);
+        ctx.fillStyle = armColor;
+        ctx.fillRect(10, bodyY + 12, 15, 22);
+        ctx.fillStyle = gloveColor;
+        ctx.fillRect(16, bodyY + 9, 13, 13);
       }
 
       if (this.state === 'win') {
-        ctx.strokeStyle = '#ffd700';
+        ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 3;
-        ctx.strokeRect(-28, headY - 10, 56, 146);
+        ctx.strokeRect(-28, headY - 16, 56, 154);
       }
 
       ctx.restore();
     }
   }
 
+  // Match State
   let p1 = null;
   let p2 = null;
   let roundNumber = 1;
@@ -864,7 +1030,17 @@
 
   let projectiles = [];
   let particles = [];
+  let hitSparks = [];
   let floatingTexts = [];
+
+  // Cherry blossom petals for Japan stage
+  const petals = Array.from({ length: 24 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * GROUND_Y,
+    vx: -0.6 - Math.random() * 0.9,
+    vy: 0.4 + Math.random() * 0.6,
+    size: 3 + Math.random() * 3,
+  }));
 
   function spawnParticles(x, y, color, count) {
     for (let i = 0; i < count; i++) {
@@ -873,11 +1049,15 @@
         y,
         vx: (Math.random() - 0.5) * 9,
         vy: (Math.random() - 0.5) * 9 - 2,
-        life: 16 + Math.random() * 14,
+        life: 14 + Math.random() * 14,
         size: 3 + Math.random() * 5,
         color,
       });
     }
+  }
+
+  function spawnHitSpark(x, y, color, isBlock) {
+    hitSparks.push({ x, y, color, isBlock, life: 12, maxLife: 12 });
   }
 
   function spawnBannerText(text, x, y, color) {
@@ -892,8 +1072,8 @@
   }
 
   function startMatch() {
-    const p1Cfg = CHARACTERS[selectedP1Char];
-    const p2Cfg = CHARACTERS[selectedP1Char === 'lula' ? 'bolsonaro' : 'lula'];
+    const p1Cfg = CHARACTERS[selectedP1];
+    const p2Cfg = CHARACTERS[selectedP2];
     const isP2CPU = selectedMode === '1p';
 
     p1 = new Fighter(p1Cfg, 250, 1, false, 1);
@@ -912,13 +1092,14 @@
     p2.reset(W - 250, -1);
     projectiles = [];
     particles = [];
+    hitSparks = [];
     floatingTexts = [];
     roundTimer = ROUND_TIME;
     timerAcc = 0;
     phase = 'intro';
     phaseTimer = 105;
-    announcement = roundNumber === 3 ? 'FINAL ROUND!' : `ROUND ${roundNumber}`;
-    subAnnouncement = 'PREPARE-SE!';
+    announcement = roundNumber === 3 ? 'FINAL ROUND' : `ROUND ${roundNumber}`;
+    subAnnouncement = 'READY...';
     SFX.round();
   }
 
@@ -928,15 +1109,15 @@
     if (winner === p1) {
       p1.wins++;
       p1.state = 'win';
-      announcement = `${p1.cfg.name} VENCEU O ROUND!`;
-      subAnnouncement = p2.hp === 0 ? 'K.O.!' : 'TEMPO ESGOTADO!';
+      announcement = `${p1.cfg.name} WINS!`;
+      subAnnouncement = p2.hp === 0 ? (p1.hp === 100 ? 'PERFECT K.O.!' : 'K.O.!') : 'TIME OVER!';
     } else if (winner === p2) {
       p2.wins++;
       p2.state = 'win';
-      announcement = `${p2.cfg.name} VENCEU O ROUND!`;
-      subAnnouncement = p1.hp === 0 ? 'K.O.!' : 'TEMPO ESGOTADO!';
+      announcement = `${p2.cfg.name} WINS!`;
+      subAnnouncement = p1.hp === 0 ? (p2.hp === 100 ? 'PERFECT K.O.!' : 'K.O.!') : 'TIME OVER!';
     } else {
-      announcement = 'EMPATE NO ROUND!';
+      announcement = 'DRAW GAME!';
       subAnnouncement = 'DOUBLE K.O.!';
     }
   }
@@ -953,8 +1134,8 @@
           attacker.attackHitApplied = true;
           attacker.energy = Math.min(100, attacker.energy + hb.energyGain);
           attacker.comboCount++;
-          attacker.comboTimer = 55;
-          defender.takeHit(hb.damage, hb.knockback, attacker.facing, hb.type);
+          attacker.comboTimer = 60;
+          defender.takeHit(hb.damage, hb.knockback, attacker.facing, hb.type, !!hb.launch);
         }
       }
     });
@@ -962,19 +1143,17 @@
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.x += pr.vx;
-      pr.y += pr.vy || 0;
-      pr.rotation += pr.spin || 0;
       pr.life--;
 
-      if (pr.life % 4 === 0) {
+      if (pr.life % 3 === 0) {
         particles.push({
-          x: pr.x - Math.sign(pr.vx) * 10,
-          y: pr.y + (Math.random() - 0.5) * 10,
-          vx: -Math.sign(pr.vx) * 0.8,
-          vy: -1.2 - Math.random(),
-          life: 16,
-          size: 5,
-          color: pr.isSuper ? 'rgba(255, 215, 0, 0.7)' : 'rgba(226, 232, 240, 0.65)',
+          x: pr.x - Math.sign(pr.vx) * 12,
+          y: pr.y + (Math.random() - 0.5) * 12,
+          vx: -Math.sign(pr.vx) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2,
+          life: 12,
+          size: 4,
+          color: pr.inner,
         });
       }
 
@@ -988,14 +1167,15 @@
       };
 
       if (rectsOverlap(projRect, hurt)) {
+        pr.owner.comboCount++;
+        pr.owner.comboTimer = 60;
         target.takeHit(pr.damage, pr.knockback, Math.sign(pr.vx), 'special');
-        spawnParticles(pr.x, pr.y, '#ef4444', 12);
-        spawnParticles(pr.x, pr.y, '#fef08a', 8);
+        spawnParticles(pr.x, pr.y, pr.inner, 16);
         projectiles.splice(i, 1);
         continue;
       }
 
-      if (pr.life <= 0 || pr.x < -50 || pr.x > W + 50 || pr.y > GROUND_Y + 20) {
+      if (pr.life <= 0 || pr.x < -60 || pr.x > W + 60) {
         projectiles.splice(i, 1);
       }
     }
@@ -1060,7 +1240,8 @@
           phase = 'matchOver';
           const champ = p1.wins >= p2.wins ? p1 : p2;
           winnerTitle.textContent =
-            p1.wins === p2.wins ? 'EMPATE HISTÓRICO!' : `${champ.cfg.name} VENCEU A LUTA!`;
+            p1.wins === p2.wins ? 'DRAW GAME!' : `${champ.cfg.name} WINS!`;
+          winnerQuote.textContent = champ.cfg.quote;
           finalScoreText.textContent = `Placar Final: ${p1.cfg.name} ${p1.wins} x ${p2.wins} ${p2.cfg.name}`;
           gameOverOverlay.classList.remove('hidden');
         } else {
@@ -1074,9 +1255,14 @@
       const pt = particles[i];
       pt.x += pt.vx;
       pt.y += pt.vy;
-      pt.vy += 0.25;
+      pt.vy += 0.22;
       pt.life--;
       if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = hitSparks.length - 1; i >= 0; i--) {
+      hitSparks[i].life--;
+      if (hitSparks[i].life <= 0) hitSparks.splice(i, 1);
     }
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
@@ -1090,166 +1276,266 @@
   }
 
   let bgTick = 0;
-  function drawStage() {
-    bgTick++;
+
+  function drawJapanStage() {
+    // Suzaku Castle Twilight Sky
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    sky.addColorStop(0, '#0f172a');
-    sky.addColorStop(0.55, '#1e3a5f');
-    sky.addColorStop(0.85, '#c2410c');
-    sky.addColorStop(1, '#f59e0b');
+    sky.addColorStop(0, '#1e1b4b');
+    sky.addColorStop(0.5, '#581c87');
+    sky.addColorStop(0.85, '#be123c');
+    sky.addColorStop(1, '#f97316');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, GROUND_Y);
 
-    ctx.fillStyle = 'rgba(255, 220, 100, 0.85)';
+    // Huge Full Moon
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.9)';
     ctx.beginPath();
-    ctx.arc(W / 2, 235, 62, 0, Math.PI * 2);
+    ctx.arc(W / 2, 160, 74, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(W / 2 - 44, 150, 34, 190);
-    ctx.fillRect(W / 2 + 10, 150, 34, 190);
-    ctx.fillRect(W / 2 - 10, 225, 20, 14);
-    ctx.fillStyle = '#64748b';
-    for (let y = 160; y < 320; y += 14) {
-      ctx.fillRect(W / 2 - 40, y, 26, 5);
-      ctx.fillRect(W / 2 + 14, y, 26, 5);
-    }
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(W / 2 - 220, 325, 440, 35);
-
-    ctx.fillStyle = '#f1f5f9';
+    // Distant Mountains
+    ctx.fillStyle = '#1e1b4b';
     ctx.beginPath();
-    ctx.arc(W / 2 - 125, 325, 48, Math.PI, 0);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(W / 2 + 125, 285, 52, 0, Math.PI);
-    ctx.fill();
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(110, 165, 5, 210);
-    const wave = Math.sin(bgTick * 0.1) * 4;
-    ctx.fillStyle = '#009c3b';
-    ctx.fillRect(115, 170 + wave * 0.3, 68, 44);
-    ctx.fillStyle = '#ffdf00';
-    ctx.beginPath();
-    ctx.moveTo(149, 176 + wave * 0.3);
-    ctx.lineTo(176, 192 + wave * 0.3);
-    ctx.lineTo(149, 208 + wave * 0.3);
-    ctx.lineTo(122, 192 + wave * 0.3);
+    ctx.moveTo(0, 396);
+    ctx.lineTo(180, 260);
+    ctx.lineTo(360, 355);
+    ctx.lineTo(580, 230);
+    ctx.lineTo(790, 340);
+    ctx.lineTo(W, 270);
+    ctx.lineTo(W, 396);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#002776';
-    ctx.beginPath();
-    ctx.arc(149, 192 + wave * 0.3, 10, 0, Math.PI * 2);
-    ctx.fill();
 
+    // Pagoda Roof Silhouette in background
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 360, W, 38);
-    for (let x = 20; x < W; x += 28) {
-      const jump = Math.abs(Math.sin(bgTick * 0.12 + x)) * 6;
+    ctx.fillRect(W / 2 - 120, 240, 240, 156);
+    // Pagoda curved roofs
+    [245, 295].forEach((ry, idx) => {
+      const rw = 160 + idx * 35;
       ctx.beginPath();
-      ctx.arc(x, 366 - jump, 8, 0, Math.PI * 2);
+      ctx.moveTo(W / 2 - rw, ry);
+      ctx.lineTo(W / 2 + rw, ry);
+      ctx.lineTo(W / 2 + rw - 28, ry - 26);
+      ctx.lineTo(W / 2 - rw + 28, ry - 26);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillRect(x - 7, 372 - jump, 14, 24);
+    });
+
+    // Glowing Shoji Windows
+    ctx.fillStyle = '#fde047';
+    for (let wx = W / 2 - 80; wx <= W / 2 + 56; wx += 44) {
+      ctx.fillRect(wx, 310, 24, 38);
     }
 
+    // Wooden sign ("Fuurinkazan" style banner)
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(110, 260, 14, 140);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(92, 268, 50, 88);
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(92, 268, 50, 88);
+    ctx.fillStyle = '#111827';
+    ctx.font = '14px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('風', 117, 290);
+    ctx.fillText('林', 117, 310);
+    ctx.fillText('火', 117, 330);
+    ctx.fillText('山', 117, 350);
+
+    // Floating Cherry Blossoms
+    ctx.fillStyle = '#fbcfe8';
+    petals.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0) p.x = W;
+      if (p.y > GROUND_Y) p.y = 0;
+      ctx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+    });
+
+    // Rooftop Wooden Floor
     const floorGrad = ctx.createLinearGradient(0, 396, 0, H);
-    floorGrad.addColorStop(0, '#475569');
-    floorGrad.addColorStop(1, '#1e293b');
+    floorGrad.addColorStop(0, '#5c3a21');
+    floorGrad.addColorStop(1, '#29170b');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, 396, W, H - 396);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, 396);
-    ctx.lineTo(W, 396);
-    ctx.moveTo(0, GROUND_Y + 8);
-    ctx.lineTo(W, GROUND_Y + 8);
-    ctx.stroke();
-
-    for (let i = -4; i <= 4; i++) {
+    for (let y = 412; y < H; y += 22) {
       ctx.beginPath();
-      ctx.moveTo(W / 2 + i * 95, 396);
-      ctx.lineTo(W / 2 + i * 165, H);
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
       ctx.stroke();
+    }
+  }
+
+  function drawUsaStage() {
+    // Air Force Base Daytime Sky
+    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    sky.addColorStop(0, '#0284c7');
+    sky.addColorStop(0.65, '#38bdf8');
+    sky.addColorStop(1, '#bae6fd');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, GROUND_Y);
+
+    // Hangar Building
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, 260, W, 136);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(60, 220, 360, 176);
+
+    // Fighter Jet Silhouette (F-16 tribute)
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(220, 340);
+    ctx.lineTo(680, 340);
+    ctx.lineTo(760, 355);
+    ctx.lineTo(660, 370);
+    ctx.lineTo(240, 370);
+    ctx.closePath();
+    ctx.fill();
+    // Tail fin
+    ctx.beginPath();
+    ctx.moveTo(250, 340);
+    ctx.lineTo(210, 250);
+    ctx.lineTo(285, 250);
+    ctx.lineTo(315, 340);
+    ctx.closePath();
+    ctx.fill();
+    // Cockpit canopy
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.ellipse(580, 336, 48, 14, 0, Math.PI, 0);
+    ctx.fill();
+
+    // Cheering Air Force Crew
+    for (let i = 0; i < 6; i++) {
+      const cx = 120 + i * 145;
+      const bounce = Math.abs(Math.sin(bgTick * 0.14 + i)) * 8;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cx - 10, 366 - bounce, 20, 30);
+      ctx.fillStyle = '#f1c29b';
+      ctx.beginPath();
+      ctx.arc(cx, 358 - bounce, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Concrete Tarmac Floor
+    const tarmac = ctx.createLinearGradient(0, 396, 0, H);
+    tarmac.addColorStop(0, '#64748b');
+    tarmac.addColorStop(1, '#334155');
+    ctx.fillStyle = tarmac;
+    ctx.fillRect(0, 396, W, H - 396);
+
+    // Yellow runway stripes
+    ctx.fillStyle = '#facc15';
+    for (let sx = 40; sx < W; sx += 130) {
+      ctx.fillRect(sx, 482, 70, 8);
+    }
+  }
+
+  function drawStage() {
+    bgTick++;
+    if (selectedStage === 'japan') {
+      drawJapanStage();
+    } else {
+      drawUsaStage();
     }
   }
 
   function drawHUD() {
     if (!p1 || !p2) return;
 
-    const barW = 360;
-    const barH = 24;
-    const topY = 24;
+    const barW = 365;
+    const barH = 22;
+    const topY = 26;
 
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#ffd700';
-    ctx.lineWidth = 3;
-    ctx.fillRect(W / 2 - 36, 16, 72, 46);
-    ctx.strokeRect(W / 2 - 36, 16, 72, 46);
-
-    ctx.fillStyle = roundTimer <= 15 ? '#ef4444' : '#ffd700';
-    ctx.font = '20px "Press Start 2P", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(String(roundTimer).padStart(2, '0'), W / 2, 47);
-
-    ctx.fillStyle = '#7f1d1d';
-    ctx.fillRect(46, topY, barW, barH);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(46, topY, (barW * p1.displayHp) / 100, barH);
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(46, topY, (barW * p1.hp) / 100, barH);
+    // Classic SF2 Center KO Emblem
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(W / 2 - 34, 18, 68, 36);
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
-    ctx.strokeRect(46, topY, barW, barH);
+    ctx.strokeRect(W / 2 - 34, 18, 68, 36);
+    ctx.fillStyle = '#fde047';
+    ctx.font = '18px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('KO', W / 2, 45);
 
-    const p2X = W - 46 - barW;
-    ctx.fillStyle = '#7f1d1d';
+    // Classic Timer below KO
+    ctx.fillStyle = roundTimer <= 15 ? '#ef4444' : '#fde047';
+    ctx.font = '20px "Press Start 2P", monospace';
+    ctx.fillText(String(roundTimer).padStart(2, '0'), W / 2, 82);
+
+    // P1 Health Bar (SF2 classic: drains from outside toward center!)
+    const p1X = W / 2 - 38 - barW;
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(p1X, topY, barW, barH);
+    const p1DispW = (barW * p1.displayHp) / 100;
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(p1X + (barW - p1DispW), topY, p1DispW, barH);
+    const p1HpW = (barW * p1.hp) / 100;
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(p1X + (barW - p1HpW), topY, p1HpW, barH);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(p1X, topY, barW, barH);
+
+    // P2 Health Bar (drains from outside toward center!)
+    const p2X = W / 2 + 38;
+    ctx.fillStyle = '#dc2626';
     ctx.fillRect(p2X, topY, barW, barH);
     const p2DispW = (barW * p2.displayHp) / 100;
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(p2X + (barW - p2DispW), topY, p2DispW, barH);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(p2X, topY, p2DispW, barH);
     const p2HpW = (barW * p2.hp) / 100;
-    ctx.fillStyle = '#22c55e';
-    ctx.fillRect(p2X + (barW - p2HpW), topY, p2HpW, barH);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(p2X, topY, p2HpW, barH);
     ctx.strokeStyle = '#ffffff';
     ctx.strokeRect(p2X, topY, barW, barH);
 
+    // Names & Victory Medals
     ctx.font = '13px "Press Start 2P", monospace';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'left';
-    ctx.fillText(p1.cfg.name, 46, topY + 46);
-    drawWinDots(46 + 150, topY + 40, p1.wins);
+    ctx.fillText(p1.cfg.name, p1X, topY + 44);
+    drawWinMedals(p1X + 130, topY + 38, p1.wins);
 
     ctx.textAlign = 'right';
-    ctx.fillText(p2.cfg.name, W - 46, topY + 46);
-    drawWinDots(W - 46 - 190, topY + 40, p2.wins);
+    ctx.fillText(p2.cfg.name, p2X + barW, topY + 44);
+    drawWinMedals(p2X + barW - 175, topY + 38, p2.wins);
 
-    const p1Label = p1.cfg.id === 'lula' ? 'CARNE' : 'JACARÉ';
-    const p2Label = p2.cfg.id === 'lula' ? 'CARNE' : 'JACARÉ';
-    drawEnergyBar(46, H - 30, 220, p1.energy, p1.cfg.primary, p1Label);
-    drawEnergyBar(W - 266, H - 30, 220, p2.energy, p2.cfg.primary, p2Label);
+    // Combo Counters
+    if (p1.comboCount >= 2) {
+      ctx.textAlign = 'left';
+      ctx.font = '16px "Press Start 2P", monospace';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`${p1.comboCount} HITS!`, 46, 130);
+    }
+    if (p2.comboCount >= 2) {
+      ctx.textAlign = 'right';
+      ctx.font = '16px "Press Start 2P", monospace';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`${p2.comboCount} HITS!`, W - 46, 130);
+    }
 
-    ctx.textAlign = 'center';
-    ctx.font = '10px "Press Start 2P", monospace';
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(`ROUND ${roundNumber}/3`, W / 2, 78);
+    // Super Combo Gauges
+    drawSuperGauge(46, H - 30, 240, p1.energy, p1.cfg.barColor);
+    drawSuperGauge(W - 286, H - 30, 240, p2.energy, p2.cfg.barColor);
 
+    // Center Announcements
     if (announcement) {
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '30px "Press Start 2P", monospace';
+      ctx.font = '32px "Press Start 2P", monospace';
       ctx.fillStyle = '#000';
       ctx.fillText(announcement, W / 2 + 4, H / 2 - 26);
-      ctx.fillStyle = '#ffd700';
+      ctx.fillStyle = '#fde047';
       ctx.fillText(announcement, W / 2, H / 2 - 30);
 
       if (subAnnouncement) {
         ctx.font = '16px "Press Start 2P", monospace';
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = '#ffffff';
         ctx.fillText(subAnnouncement, W / 2, H / 2 + 12);
       }
       ctx.restore();
@@ -1258,92 +1544,84 @@
     if (paused) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#ffd700';
+      ctx.fillStyle = '#fde047';
       ctx.font = '28px "Press Start 2P", monospace';
       ctx.textAlign = 'center';
       ctx.fillText('PAUSADO', W / 2, H / 2);
     }
   }
 
-  function drawWinDots(x, y, wins) {
+  function drawWinMedals(x, y, wins) {
     for (let i = 0; i < 2; i++) {
       ctx.beginPath();
-      ctx.arc(x + i * 22, y, 7, 0, Math.PI * 2);
-      ctx.fillStyle = i < wins ? '#ffd700' : '#334155';
+      ctx.arc(x + i * 24, y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = i < wins ? '#facc15' : '#1e293b';
       ctx.fill();
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.stroke();
+      if (i < wins) {
+        ctx.fillStyle = '#991b1b';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('V', x + i * 24, y + 3);
+      }
     }
   }
 
-  function drawEnergyBar(x, y, w, val, color, label) {
+  function drawSuperGauge(x, y, w, val, color) {
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(x, y, w, 14);
-    ctx.fillStyle = val >= 100 ? '#ffd700' : val >= 40 ? color : '#475569';
-    ctx.fillRect(x, y, (w * val) / 100, 14);
-    ctx.strokeStyle = '#fff';
+    ctx.fillRect(x, y, w, 15);
+    const isMax = val >= 100;
+    ctx.fillStyle = isMax ? (bgTick % 12 < 6 ? '#fde047' : '#f97316') : val >= 40 ? color : '#475569';
+    ctx.fillRect(x, y, (w * val) / 100, 15);
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, 14);
+    ctx.strokeRect(x, y, w, 15);
 
     ctx.font = '9px "Press Start 2P", monospace';
-    ctx.fillStyle = val >= 40 ? '#ffd700' : '#94a3b8';
+    ctx.fillStyle = isMax ? '#fde047' : val >= 40 ? '#e2e8f0' : '#94a3b8';
     ctx.textAlign = 'left';
-    ctx.fillText(val >= 100 ? `SUPER ${label}!` : val >= 40 ? `${label} PRONTO!` : label, x, y - 5);
-  }
-
-  function drawMeatProjectile(pr) {
-    ctx.save();
-    ctx.translate(pr.x, pr.y);
-    ctx.rotate(pr.rotation);
-
-    const r = pr.radius;
-
-    if (pr.isSuper) {
-      ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.15, r * 0.78, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#7c2d12';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.08, r * 0.06, r * 0.92, r * 0.58, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#450a0a';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.5, -r * 0.3);
-    ctx.lineTo(-r * 0.15, r * 0.35);
-    ctx.moveTo(0, -r * 0.32);
-    ctx.lineTo(r * 0.32, r * 0.32);
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(r * 0.42, -r * 0.08, r * 0.22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.arc(r * 0.42, -r * 0.08, r * 0.09, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
+    ctx.fillText(isMax ? 'SUPER COMBO MAX!' : val >= 40 ? 'SPECIAL READY' : 'SUPER', x, y - 6);
   }
 
   function drawProjectiles() {
     projectiles.forEach((pr) => {
-      drawMeatProjectile(pr);
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      const dir = Math.sign(pr.vx);
+      ctx.scale(dir, 1);
+
+      if (pr.kind === 'sonicboom') {
+        // Spinning golden crescent blade
+        ctx.fillStyle = pr.outer;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pr.radius * 1.35, pr.radius * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = pr.inner;
+        ctx.beginPath();
+        ctx.ellipse(4, 0, pr.radius * 0.9, pr.radius * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Classic Hadouken / Kikosho energy wave with comet tail
+        ctx.fillStyle = pr.outer;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+        ctx.fill();
+        // Tail
+        ctx.beginPath();
+        ctx.moveTo(0, -pr.radius * 0.85);
+        ctx.lineTo(-pr.radius * 1.9, 0);
+        ctx.lineTo(0, pr.radius * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        // Bright white/cyan core
+        ctx.fillStyle = pr.inner;
+        ctx.beginPath();
+        ctx.arc(4, 0, pr.radius * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     });
   }
 
@@ -1351,6 +1629,30 @@
     particles.forEach((pt) => {
       ctx.fillStyle = pt.color;
       ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    });
+
+    // Classic Street Fighter starburst hit sparks
+    hitSparks.forEach((sp) => {
+      const progress = 1 - sp.life / sp.maxLife;
+      const rad = 14 + progress * 26;
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = sp.isBlock ? 3 : 4;
+      if (sp.isBlock) {
+        ctx.beginPath();
+        ctx.arc(0, 0, rad * 0.8, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        for (let a = 0; a < 8; a++) {
+          const ang = (a * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * 6, Math.sin(ang) * 6);
+          ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     });
 
     floatingTexts.forEach((ft) => {
@@ -1427,7 +1729,7 @@
         await document.exitFullscreen();
       }
     } catch {
-      // Fallback silencioso se o navegador bloquear fullscreen
+      // Fallback silencioso
     }
   });
 

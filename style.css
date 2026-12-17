@@ -15,7 +15,7 @@ body {
 }
 
 body {
-  background: radial-gradient(circle at top, #1b2238 0%, #090c14 75%);
+  background: radial-gradient(circle at top, #1b1742 0%, #070914 75%);
   color: #f4f6fb;
   font-family: 'Press Start 2P', monospace;
   display: flex;
@@ -39,29 +39,31 @@ body {
 }
 
 .arcade-header h1 {
-  font-size: clamp(0.85rem, 2.4vw, 1.55rem);
-  color: #ffd700;
-  text-shadow: 0 3px 0 #b81d24, 0 0 18px rgba(255, 215, 0, 0.4);
-  letter-spacing: 1px;
+  font-size: clamp(1rem, 2.8vw, 1.75rem);
+  background: linear-gradient(180deg, #fff176 0%, #ff9800 55%, #d50000 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #1e1b4b);
+  letter-spacing: 2px;
   line-height: 1.3;
 }
 
 .subtitle {
   margin-top: 4px;
   font-size: clamp(0.48rem, 1.2vw, 0.7rem);
-  color: #9fb3d9;
+  color: #93c5fd;
 }
 
-/* Mantém 16:9 cabendo perfeitamente na altura da tela em notebooks/desktops */
 .stage-container {
   position: relative;
   width: 100%;
   max-width: min(960px, calc((100dvh - 150px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  border: 3px solid #ffd700;
+  border: 3px solid #facc15;
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 0 35px rgba(0, 0, 0, 0.8), 0 0 18px rgba(255, 215, 0, 0.25);
+  box-shadow: 0 0 38px rgba(0, 0, 0, 0.85), 0 0 22px rgba(250, 204, 21, 0.25);
   background: #000;
 }
 
@@ -76,7 +78,7 @@ body {
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(7, 10, 20, 0.9);
+  background: rgba(6, 9, 24, 0.92);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -93,48 +95,57 @@ body {
 .menu-box {
   margin: auto;
   width: 100%;
-  max-width: 780px;
-  background: linear-gradient(180deg, #161d33 0%, #0d1221 100%);
-  border: 3px solid #ffd700;
+  max-width: 840px;
+  background: linear-gradient(180deg, #101b3d 0%, #090e24 100%);
+  border: 3px solid #facc15;
   border-radius: 10px;
-  padding: clamp(12px, 2.2vw, 18px);
+  padding: clamp(10px, 2vw, 16px);
   text-align: center;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+}
+
+.gameover-box {
+  max-width: 620px;
 }
 
 .logo-badge {
   display: inline-block;
-  background: #c8102e;
+  background: #dc2626;
   color: #fff;
   font-size: clamp(0.46rem, 1.1vw, 0.56rem);
   padding: 4px 10px;
   border-radius: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .menu-title {
-  font-size: clamp(0.7rem, 1.9vw, 1.05rem);
-  color: #ffd700;
+  font-size: clamp(0.66rem, 1.8vw, 1rem);
+  color: #fde047;
   margin-bottom: 10px;
   line-height: 1.4;
 }
 
-.mode-switch {
-  display: inline-flex;
+.top-options {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  background: #0a0f1d;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  background: #060a18;
   border: 2px solid #334155;
   border-radius: 6px;
   padding: 3px;
   gap: 4px;
-  margin-bottom: 12px;
 }
 
 .mode-tab {
   font-family: 'Press Start 2P', monospace;
-  font-size: clamp(0.46rem, 1.1vw, 0.56rem);
-  padding: 7px 10px;
+  font-size: clamp(0.44rem, 1vw, 0.52rem);
+  padding: 6px 9px;
   border: none;
   border-radius: 4px;
   background: transparent;
@@ -144,16 +155,26 @@ body {
 }
 
 .mode-tab.active {
-  background: #ffd700;
+  background: #facc15;
   color: #0f172a;
 }
 
-.char-select-grid {
+.select-turn-hint {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.select-turn-hint strong {
+  color: #fde047;
+}
+
+.roster-grid {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: stretch;
-  gap: clamp(8px, 1.5vw, 14px);
-  margin-bottom: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(6px, 1.2vw, 10px);
+  margin-bottom: 10px;
 }
 
 .char-card {
@@ -163,10 +184,10 @@ body {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: clamp(10px, 1.8vw, 14px) 10px;
+  padding: clamp(10px, 1.5vw, 14px) 8px;
   border-radius: 8px;
   border: 3px solid #334155;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   color: #fff;
   cursor: pointer;
   font-family: 'Press Start 2P', monospace;
@@ -175,91 +196,91 @@ body {
 
 .char-card:hover {
   transform: translateY(-2px);
+  border-color: #94a3b8;
 }
 
-.char-lula.selected {
-  border-color: #ef233c;
-  background: linear-gradient(180deg, rgba(185, 28, 28, 0.42), rgba(15, 23, 42, 0.95));
-  box-shadow: 0 0 18px rgba(239, 35, 60, 0.55);
+.char-card.p1-selected {
+  border-color: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
 }
 
-.char-bolso.selected {
-  border-color: #22c55e;
-  background: linear-gradient(180deg, rgba(0, 156, 59, 0.42), rgba(15, 23, 42, 0.95));
-  box-shadow: 0 0 18px rgba(34, 197, 94, 0.55);
+.char-card.p2-selected {
+  border-color: #f43f5e;
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.55);
 }
 
-.char-tag {
+.char-card.p1-selected.p2-selected {
+  border-color: #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.65);
+}
+
+.char-badges {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  font-size: 0.5rem;
-  padding: 3px 6px;
-  border-radius: 4px;
-  background: #ffd700;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  gap: 3px;
+}
+
+.badge-p1,
+.badge-p2 {
+  font-size: 0.45rem;
+  padding: 2px 5px;
+  border-radius: 3px;
   color: #0f172a;
 }
 
-.char-tag.cpu-tag {
-  background: #475569;
-  color: #e2e8f0;
+.badge-p1 {
+  background: #38bdf8;
 }
 
-.char-avatar {
-  width: clamp(42px, 6vw, 54px);
-  height: clamp(42px, 6vw, 54px);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(1.3rem, 2.5vw, 1.7rem);
-  border: 2px solid #fff;
+.badge-p2 {
+  background: #fb7185;
 }
 
-.avatar-lula {
-  background: linear-gradient(135deg, #d90429, #7f1d1d);
-}
-
-.avatar-bolso {
-  background: linear-gradient(135deg, #009c3b, #004d1d);
+.char-flag {
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
 }
 
 .char-name {
-  font-size: clamp(0.68rem, 1.5vw, 0.85rem);
-  color: #ffd700;
-  margin-top: 2px;
+  font-size: clamp(0.6rem, 1.3vw, 0.78rem);
+  color: #fde047;
 }
 
 .char-special {
-  font-size: clamp(0.45rem, 1vw, 0.54rem);
-  color: #f8fafc;
-  line-height: 1.4;
+  font-size: clamp(0.42rem, 0.9vw, 0.5rem);
+  color: #93c5fd;
+  line-height: 1.3;
 }
 
 .char-desc {
   font-family: system-ui, -apple-system, sans-serif;
-  font-size: clamp(0.7rem, 1.3vw, 0.78rem);
+  font-size: clamp(0.66rem, 1.1vw, 0.74rem);
   color: #cbd5e1;
-  line-height: 1.3;
-}
-
-.vs-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(0.9rem, 2vw, 1.15rem);
-  color: #ffd700;
-  text-shadow: 0 3px 0 #b81d24;
+  line-height: 1.25;
 }
 
 .start-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   margin-bottom: 10px;
 }
 
+.winner-quote {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-style: italic;
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
 .final-score {
-  font-size: clamp(0.65rem, 1.5vw, 0.8rem);
-  color: #e2e8f0;
-  margin-bottom: 18px;
+  font-size: clamp(0.62rem, 1.4vw, 0.78rem);
+  color: #fde047;
+  margin-bottom: 16px;
   line-height: 1.5;
 }
 
@@ -268,12 +289,11 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin-bottom: 8px;
 }
 
 .btn {
   font-family: 'Press Start 2P', monospace;
-  font-size: clamp(0.58rem, 1.3vw, 0.68rem);
+  font-size: clamp(0.54rem, 1.2vw, 0.66rem);
   line-height: 1.5;
   padding: 10px 16px;
   border: 2px solid #fff;
@@ -281,13 +301,16 @@ body {
   cursor: pointer;
   color: #fff;
   transition: transform 0.12s ease, filter 0.12s ease;
-  min-width: min(210px, 100%);
+}
+
+.btn-slot {
+  min-width: 190px;
 }
 
 .btn-fight {
-  font-size: clamp(0.66rem, 1.5vw, 0.78rem);
-  padding: 12px 24px;
-  min-width: min(260px, 100%);
+  font-size: clamp(0.64rem, 1.5vw, 0.78rem);
+  padding: 10px 26px;
+  min-width: 200px;
 }
 
 .btn:hover {
@@ -315,32 +338,32 @@ body {
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 6px;
-  padding: 9px 11px;
+  padding: 8px 11px;
 }
 
 .ctrl-col h3 {
-  font-size: 0.54rem;
-  color: #ffd700;
-  margin-bottom: 5px;
+  font-size: 0.52rem;
+  color: #fde047;
+  margin-bottom: 4px;
 }
 
 .ctrl-col p {
   font-family: system-ui, -apple-system, sans-serif;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: #dbe6ff;
   margin-bottom: 3px;
   line-height: 1.35;
 }
 
 .ctrl-col .hint {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: #94a3b8;
 }
 
 .mobile-controls-tip {
   display: none;
   font-family: system-ui, -apple-system, sans-serif;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: #cbd5e1;
   margin-top: 6px;
 }
@@ -353,8 +376,8 @@ kbd {
   border-radius: 4px;
   padding: 1px 5px;
   font-family: monospace;
-  font-size: 0.72rem;
-  color: #ffd700;
+  font-size: 0.7rem;
+  color: #fde047;
 }
 
 .toolbar {
@@ -377,11 +400,11 @@ kbd {
 }
 
 .tool-btn:hover {
-  border-color: #ffd700;
-  color: #ffd700;
+  border-color: #facc15;
+  color: #facc15;
 }
 
-/* Controles Touch: D-pad estilo arcade + botões de ação */
+/* Controles Touch: D-pad arcade + botões de ação */
 .touch-controls {
   display: none;
   width: 100%;
@@ -478,7 +501,6 @@ kbd {
   }
 }
 
-/* Celular em modo Retrato (Portrait) */
 @media (max-width: 768px) {
   body {
     align-items: flex-start;
@@ -490,7 +512,6 @@ kbd {
     border-width: 2px;
   }
 
-  /* Menus em tela cheia no mobile para nunca ficarem espremidos dentro do canvas */
   .overlay {
     position: fixed;
     inset: 0;
@@ -498,13 +519,9 @@ kbd {
     padding: 12px;
   }
 
-  .char-select-grid {
-    grid-template-columns: 1fr 1fr;
+  .roster-grid {
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
-  }
-
-  .vs-badge {
-    display: none;
   }
 
   .char-desc {
@@ -521,18 +538,7 @@ kbd {
   }
 }
 
-/* Celular muito estreito (< 400px) */
-@media (max-width: 400px) {
-  .char-select-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .touch-controls {
-    gap: 8px;
-  }
-}
-
-/* Telas baixas / Celular em modo Paisagem (Landscape) */
+/* Paisagem / telas baixas */
 @media (max-height: 540px) {
   body {
     padding: 4px 8px;
@@ -580,9 +586,8 @@ kbd {
   }
 }
 
-/* Modo Tela Cheia */
 .arcade-wrapper:fullscreen {
-  background: radial-gradient(circle at top, #1b2238 0%, #090c14 75%);
+  background: radial-gradient(circle at top, #1b1742 0%, #070914 75%);
   padding: 10px;
   width: 100vw;
   height: 100vh;
