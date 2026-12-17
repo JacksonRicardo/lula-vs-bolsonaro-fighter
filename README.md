@@ -29,3 +29,7 @@ Jogo de luta 2D estilo **Street Fighter II** feito em HTML5 Canvas, CSS responsi
 - `J` — Soco
 - `K` — Chute
 - `L` — Especial / Super Combo
+
+---
+
+Desenvolvido com dedicação por Jackson Ricardo.
